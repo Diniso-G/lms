@@ -218,6 +218,50 @@ body {
     text-decoration: none;
 }
 
+/*Footer*/
+.footer {
+    display: flex;
+    padding: 0px 32px;
+    background-color: var(--brand);
+    color: white;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    align-items: center;
+}
+
+.footer a {
+    color: rgba(255,255,255,0.7);
+    padding: 6px 14px;
+    border-radius: var(--radius-sm);
+    transition: background 0.18s, color 0.18s;
+    text-decoration: none;
+    margin-left: 0;
+    font-weight: bold;
+}
+
+.footer a:hover {
+    text-decoration: none;
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+}
+.footer a.active {
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+}
+
+.footer .brand {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-weight: 300;
+    font-size: 22px;
+    color: #fff;
+    letter-spacing: -0.02em;
+    margin-right: auto;
+    text-decoration: none;
+}
+
 /*Main content container*/
 .container{
     padding: 20px;

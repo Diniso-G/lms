@@ -178,7 +178,7 @@ cd lms-project
 
 ### Backend setup
 ```bash
-cd backend
+cd lms_backend
 npm install
 npm run dev
 ```
@@ -187,7 +187,8 @@ Runs at `http://localhost:5000`
 
 ### Frontend set
 ```bash
-cd frontend
+
+cd lms_backend\lms-frontend
 npm install
 npm start
 ```

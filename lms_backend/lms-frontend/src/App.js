@@ -63,6 +63,15 @@ function Navbar(){
   );
 }
 
+function FootBar() {
+  return (
+    <nav className='footer'>
+      <NavLink to='/' className="t&c">Terms and Conditions</NavLink> {/*make the pages with terms and conditions and privacy policy */}
+      <NavLink to='/' className="privacy">Privacy Policy</NavLink>
+    </nav>
+  )
+}
+
 function App(){
   //const token = localStorage.getItem('token');
     return ( 
@@ -94,6 +103,7 @@ function App(){
           <Route path='/admin/users' element={<AdminUsers/>}/>
         </Routes>
       </div>
+      <FootBar />
     </Router>
   );
 }
