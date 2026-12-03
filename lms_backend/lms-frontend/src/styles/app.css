@@ -288,6 +288,9 @@ body {
 
 /*Registration form*/
 .form-card {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
     max-width: 400px;
     margin: 40px auto;
     padding: 40px 36px;
@@ -409,7 +412,7 @@ form p {
 }
 
 .course-item, .user-item, .assignment-item, .submission-item, .announcement-item {
-    padding: 12px 20px;
+    padding: 12px 55px;
     border-bottom: 1px solid #ddd;
     display: flex;
     justify-content: space-between;
@@ -422,6 +425,46 @@ form p {
     color: white;
     backdrop-filter: blur(8px);
     transition: 0.3s ease;
+}
+
+.assignment-details {
+    display: grid;
+    grid-template-columns: 1.2fr 2fr 1fr 1.2fr;
+    gap: 25px;
+    align-items: center;
+    width: 100%;
+}
+
+.assignment-column {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.assignment-column strong {
+    font-size: 14px;
+    color: #555;
+}
+.assignment-column span {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.assignment-actions {
+    align-items: flex-start;
+}
+
+@media (max-width: 768px) {
+    .assignment-details {
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+}
+@media (max-width: 480px) {
+    .assignment-details {
+        grid-template-columns: 1fr;
+    }
 }
 
 .course-item p, .user-item p {
@@ -614,6 +657,9 @@ form p {
 }
 
 .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
     position: relative;
     margin-bottom: 20px;
 }

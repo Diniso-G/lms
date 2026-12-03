@@ -152,16 +152,16 @@ return (
                     {showAssignmentForm[id] && (
                         <div className="form-card">
                             <div className="input-group">
-                                <input type="text" value={assignmentTitle[id] || ''} onChange={e => setAssignmentTitle(prev => ({ ...prev, [id]: e.target.value}))}/>
-                                <label>Assignment Title</label>
+                                <label>Assignment Title</label> 
+                                <input type="text" value={assignmentTitle[id] || ''} onChange={e => setAssignmentTitle(prev => ({ ...prev, [id]: e.target.value}))}/>       
                             </div>
                             <div className="input-group">
-                                <textarea value={assignmentDescription[id] || ''} onChange={e => setAssignmentDescription(prev => ({ ...prev, [id]: e.target.value}))}/>
                                 <label>Assignment Description</label>
+                                <textarea value={assignmentDescription[id] || ''} onChange={e => setAssignmentDescription(prev => ({ ...prev, [id]: e.target.value}))}/>
                             </div>
                             <div className="input-group">
-                                <input type="date" value={assignmentDueDate[id] || ''} onChange={e => setAssignmentDueDate(prev => ({ ...prev, [id]: e.target.value}))}/>
                                 <label>Assignment Due Date</label>
+                                <input type="date" value={assignmentDueDate[id] || ''} onChange={e => setAssignmentDueDate(prev => ({ ...prev, [id]: e.target.value}))}/>
                             </div>
                             <button className="btn btn-enroll" onClick={() => createAssignment(id)}>
                                 Create Assignment
@@ -175,13 +175,36 @@ return (
                         <ul className="assignment-list">
                             {assignmentsByCourse[id].map(assignment => (
                                 <li key={assignment.id} className="assignment-item">
-                                    <strong>{assignment.title}</strong>
-                                    <p>{assignment.description}</p>
-                                    <small>Due: {new Date(assignment.dueDate).toLocaleDateString()}</small>
-                                    <div>
-                                        <button className="btn btn-desc" onClick={() => viewSubmissions(assignment.id)}>
-                                            View Submissions
-                                        </button>
+                                    <div className="assignment-details">
+                                        <div className="assignment-column">
+                                            <strong>Title</strong>
+                                            <span>{assignment.title}</span>
+                                        </div>
+                                        <div className="assignment-column">
+                                            <strong>Description</strong>
+                                            <span>{assignment.description}</span>
+                                        </div>
+                                        <div className="assignment-column">
+                                            <strong>Due Date</strong>
+                                            <span>{new Date(assignment.dueDate).toLocaleDateString()}</span>
+                                        </div>
+                                        <div>
+                                            <div className="assignment-column assignment-actions">
+                                                <strong>Actions</strong>
+                                                <button className="btn btn-desc" onClick={() => {
+                                                    if (submissionsByAssignment[assignment.id]) {
+                                                        setSubmissionsByAssignment(prev => ({
+                                                            ...prev,
+                                                            [assignment.id]: null
+                                                        }));
+                                                    } else {
+                                                        viewSubmissions(assignment.id);
+                                                    }
+                                                }}>
+                                                    {submissionsByAssignment[assignment.id] ? "Hide Submissions": "View Submissions"}
+                                                </button>
+                                            </div>
+                                        </div>
                                     </div>
                                     {submissionsByAssignment[assignment.id] && (
                                         <ul className="submission-list">
