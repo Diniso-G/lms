@@ -218,6 +218,13 @@ body {
     text-decoration: none;
 }
 
+.app-layout {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    position: relative;
+}
+
 /*Footer*/
 .footer {
     display: flex;
@@ -229,6 +236,8 @@ body {
     top: 0;
     z-index: 100;
     align-items: center;
+    margin-top: auto;
+    
 }
 
 .footer a {

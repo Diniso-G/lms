@@ -66,8 +66,12 @@ function Navbar(){
 function FootBar() {
   return (
     <nav className='footer'>
-      <NavLink to='/' className="t&c">Terms and Conditions</NavLink> {/*make the pages with terms and conditions and privacy policy */}
-      <NavLink to='/' className="privacy">Privacy Policy</NavLink>
+      <NavLink to='/components/termsandconditions.docx' className="t&c">Terms and Conditions</NavLink> {/*make the pages with terms and conditions and privacy policy */}
+      <NavLink to='/components/privcypolicy.docx' className="privacy">Privacy Policy</NavLink>
+      <p>Contack info 
+        Github 
+        LinkedIn
+      </p>
     </nav>
   )
 }
@@ -76,7 +80,8 @@ function App(){
   //const token = localStorage.getItem('token');
     return ( 
     <Router>
-      <video autoPlay muted loop playsInline className='background-video'>
+      <div className='app-layout'>
+        <video autoPlay muted loop playsInline className='background-video'>
         <source src='/videos/welcome-bg.mp4' type='video/mp4'/>
       </video>
       <div className='video-overlay'></div>
@@ -104,6 +109,7 @@ function App(){
         </Routes>
       </div>
       <FootBar />
+      </div>
     </Router>
   );
 }
