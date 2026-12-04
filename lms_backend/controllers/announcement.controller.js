@@ -1,4 +1,4 @@
-const {Course, Announcement} = require('../models');
+const {Course, Announcement, User} = require('../models');
 
 exports.createAnnouncement = async (req, res) => {
     try{
@@ -31,6 +31,9 @@ exports.getAnnouncementsForCourse = async (req, res) => {
 
         if(req.user.role === 'student') {
             const student = await User.findByPk(req.user.id);
+            if (!student) {
+                return res.status(404).json({message: 'Student not found'});
+            }
             const isEnrolled = await course.hasUser(student);
 
             if(!isEnrolled) {

@@ -117,9 +117,20 @@ return (
                             const submission = mySubmission[assignment.id];
                             return (
                                 <li key={assignment.id} className="assignment-item">
-                                <strong>{assignment.title}</strong>
-                                <p>{assignment.description}</p>
-                                <small>Due: {new Date(assignment.dueDate).toLocaleDateString()}</small>
+                                <div className="assignment-details">
+                                    <div className="assignment-column">
+                                        <strong>Title</strong>
+                                        <span>{assignment.title}</span>
+                                    </div>
+                                    <div className="assignment-column">
+                                        <strong>Description</strong>
+                                        <p>{assignment.description}</p>
+                                    </div>
+                                    <div className="assignment-column">
+                                        <strong>Due Date</strong>
+                                        <small>Due: {new Date(assignment.dueDate).toLocaleDateString()}</small>
+                                    </div>
+                                </div>
 
                                 {submission ? (
                                     <div>

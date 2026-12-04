@@ -116,11 +116,19 @@ return (
                 <ul className="announcement-list">
                     {announcementByCourse[courseId].map(a => (
                         <li key={a.id} className="announcement-item">
-                            <p>{a.content}</p>
-                            <small>{new Date(a.createdAt).toLocaleString()}</small>
-                            <button className="btn btn-delete" onClick={()=> deleteAnnouncement(courseId, a.id)}>
+                            <div className="assignment-details">
+                                <div className="assignment-column">
+                                    <strong>Content</strong>
+                                    <p>{a.content}</p>
+                                </div>
+                                <div className="assignment-column">
+                                    <strong>Date</strong>
+                                    <small>{new Date(a.createdAt).toLocaleString()}</small>
+                                </div>
+                                <button className="btn btn-delete" onClick={()=> deleteAnnouncement(courseId, a.id)}>
                                 Delete
                             </button>
+                            </div>
                         </li>
                     ))}
                 </ul>
