@@ -213,14 +213,30 @@ return (
                                             ) : (
                                                 submissionsByAssignment[assignment.id].map(sub => (
                                                 <li key={sub.id} className="submission-item">
-                                                        <span>{sub.User?.name} ({sub.User?.email})</span>
-                                                        <a href={`http://localhost:5000/uploads/submissions/${sub.filePath}`} target="_blank" rel="noopener noreferrer">
-                                                            View File</a>
-                                                        <input type="number" placeholder="Grade" value={gradeInputs[sub.id]?.grade ?? sub.grade ?? ''} onChange={e => handleGradeChange(sub.id, 'grade', e.target.value)} />
-                                                        <input type="text" placeholder="Feedback" value={gradeInputs[sub.id]?.feedback ?? sub.feedback ?? ''} onChange={e => handleGradeChange(sub.id, 'feedback', e.target.value)} />
-                                                        <button className="btn btn-upload" onClick={() => submitGrade(assignment.id, sub.id)}>
-                                                            Save Grade
-                                                        </button>
+                                                    <div className="submission-details">
+                                                        <div className="student-info">
+                                                            <strong>{sub.User?.name}</strong>
+                                                            <span>{sub.User?.email}</span>
+                                                            <a href={`http://localhost:5000/uploads/submissions/${sub.filePath}`} target="_blank" rel="noopener noreferrer">
+                                                                View File
+                                                            </a>
+                                                        </div>
+                                                        <div className="grading-info">
+                                                            <div className="grade-field">
+                                                                <label>Set Mark</label>
+                                                                <input type="number" placeholder="Grade" value={gradeInputs[sub.id]?.grade ?? sub.grade ?? ''} onChange={e => handleGradeChange(sub.id, 'grade', e.target.value)} />
+                                                            </div>
+                                                            <div className="feedback-field">
+                                                                <label>Feedback</label>
+                                                                <input type="text" placeholder="Feedback" value={gradeInputs[sub.id]?.feedback ?? sub.feedback ?? ''} onChange={e => handleGradeChange(sub.id, 'feedback', e.target.value)} />
+                                                            </div>
+                                                        </div>
+                                                        <div className="save_grade">    
+                                                            <button className="btn btn-upload" onClick={() => submitGrade(assignment.id, sub.id)}>
+                                                                Save Grade
+                                                            </button>
+                                                        </div>
+                                                    </div>
                                                 </li>
                                                 ))
                                             )}
