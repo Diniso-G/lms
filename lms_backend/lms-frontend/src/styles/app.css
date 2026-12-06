@@ -143,6 +143,17 @@ html, body, #root {
     font-size: 15px;
     transition: background 0.18s;
 }
+.btn-signin{
+    background: var(--bg-base);
+    color: var(--brand-mid);
+    padding: 1px 24px;
+    border-radius: var(--radius-md);
+    border: 1.5px solid var(--brand-mid);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 15px;
+    transition: background 0.18s;
+}
 
 .btn-primary:hover {
     background: var(--brand-mid);
@@ -236,6 +247,7 @@ body {
     top: 0;
     z-index: 100;
     align-items: center;
+    justify-content: space-between;
     margin-top: auto;
     
 }
@@ -269,6 +281,21 @@ body {
     letter-spacing: -0.02em;
     margin-right: auto;
     text-decoration: none;
+}
+
+.footer-legal {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+}
+.footer-contact {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    margin-left: auto;
+}
+.footer-contact p {
+    margin: 0;
 }
 
 /*Main content container*/

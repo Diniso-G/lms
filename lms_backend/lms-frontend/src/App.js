@@ -30,7 +30,7 @@ function WelcomePage(){
       </p>
       <div className='welcome-actions'>
         <a href="/register" className='btn btn-primary'>Get started</a>
-        <a href="/login" className='btn btn-ghost'>Sign in</a>
+        <a href="/login" className='btn btn-signin'>Sign in</a>
       </div>
     </div>
   )
@@ -66,11 +66,15 @@ function Navbar(){
 function FootBar() {
   return (
     <nav className='footer'>
-      <a href='/termsandconditions.html' target='_blank' rel='noopener noreferrer' className="t-and-c">Terms and Conditions</a> {/*make the pages with terms and conditions and privacy policy */}
-      <a href='/privacypolicy.html' target='_blank' rel='noopener noreferrer' className="privacy">Privacy Policy</a>
-      <h3>Contact info</h3>
-      <a href='GIT_LINK'>Github</a>
-      <a href='LINKED_LINK'>LinkedIn</a>
+      <div className='footer-legal'>
+        <a href='/termsandconditions.html' target='_blank' rel='noopener noreferrer' className="t-and-c">Terms and Conditions</a> {/*make the pages with terms and conditions and privacy policy */}
+        <a href='/privacypolicy.html' target='_blank' rel='noopener noreferrer' className="privacy">Privacy Policy</a>
+      </div>
+      <div className='footer-contact'>
+        <h3>Contact info</h3>
+        <a href='GIT_LINK'>Github</a>
+        <a href='LINKED_LINK'>LinkedIn</a>
+      </div>
     </nav>
   );
 }
