@@ -66,14 +66,13 @@ function Navbar(){
 function FootBar() {
   return (
     <nav className='footer'>
-      <NavLink to='/components/termsandconditions.docx' className="t&c">Terms and Conditions</NavLink> {/*make the pages with terms and conditions and privacy policy */}
-      <NavLink to='/components/privcypolicy.docx' className="privacy">Privacy Policy</NavLink>
-      <p>Contack info 
-        Github 
-        LinkedIn
-      </p>
+      <a href='/termsandconditions.html' target='_blank' rel='noopener noreferrer' className="t-and-c">Terms and Conditions</a> {/*make the pages with terms and conditions and privacy policy */}
+      <a href='/privacypolicy.html' target='_blank' rel='noopener noreferrer' className="privacy">Privacy Policy</a>
+      <h3>Contact info</h3>
+      <a href='GIT_LINK'>Github</a>
+      <a href='LINKED_LINK'>LinkedIn</a>
     </nav>
-  )
+  );
 }
 
 function App(){
