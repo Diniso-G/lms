@@ -86,7 +86,7 @@ if (loading) return <p>Loading...</p>;
 
 return (
     <div className="dashboard page-enter">
-        <Link className="back-link" to="/admin-dashboard">&larr; Back to OverView RETURN HERE</Link>
+        <Link className="back-link" to="/admin-dashboard">&larr; Back to Dashboard</Link>
         <h1>All Courses</h1>
 
         {/*loadingCourses ? <p> Loading courses...</p> :*/
@@ -96,30 +96,37 @@ return (
             <ul className="course-list">
                 {courses.map(course => (
                     <li key = {course.id} className="course-items">
-                        <div className="course-left">
-                            <strong>{course.title}</strong>
-                            <p>Lecturer: {course.lecturer ? `${course.lecturer.name} ( ${course.lecturer.email})` : 'Unassigned'}</p> 
-                        </div>
-                        <div className="course-right">
-                            <button className= "btn btn-desc" onClick={() => toggleCourseDescription(course.id)}>
-                                {visibleCourses[course.id] ? "Hide" : "Show"}
-                            </button>
-                            <button className="btn btn-delete" onClick={() => deleteCourse(course.id)}>
-                                Delete
-                            </button>
+                       <div className="course-card">
+                            <div className="course-left">
+                                <strong>{course.title}</strong>
+                                <p>Lecturer: {course.lecturer ? `${course.lecturer.name} ( ${course.lecturer.email})` : 'Unassigned'}</p> 
+                                <select value={selectedLecturer[course.id] || ''} onChange={e => handleLecturerSelect(course.id, e.target.value)}>
+                                    <option value="">-- Assigned --</option>
+                                        {lecturers.map(l => (
+                                    <option key={l.id} value={l.id}>{l.name} ({l.email})</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div className="course-right">
+                                <button className= "btn btn-desc" onClick={() => toggleCourseDescription(course.id)}>
+                                    {visibleCourses[course.id] ? "Hide" : "Show"}
+                                </button>
+                                <button className="btn btn-delete" onClick={() => deleteCourse(course.id)}>
+                                    Delete
+                                </button>
+                                <button className="btn btn-upload" onClick={() => assignLecturer(course.id)}>
+                                    Update Lecturer
+                                </button>
+                            </div>
+                            <div className="course-right">
+                                
+                            </div>
                         </div> 
+                        <p> </p>
                         {visibleCourses[course.id] && (<p>{course.description}</p>)}
                         
-                        <div className="course-right">
-                            <select value={selectedLecturer[course.id] || ''} onChange={e => handleLecturerSelect(course.id, e.target.value)}>
-                                <option value="">-- Assigned --</option>
-                                {lecturers.map(l => (
-                                    <option key={l.id} value={l.id}>{l.name} ({l.email})</option>
-                                ))}
-                            </select>
-                            <button className="btn btn-upload" onClick={() => assignLecturer(course.id)}>
-                                Update Lecturer
-                            </button>
+                        <div className="assignment-details">
+                            
                         </div>
                     </li>
                 ))}

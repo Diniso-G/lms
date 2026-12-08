@@ -44,7 +44,7 @@ function CourseDetailStudent(){
     
     return (
         <div className="dashboard page-enter">
-            <Link className="back-link" to="/dashboard">&larr; Back to my Learning-COMEBACK TO THIS PLES</Link>
+            <Link className="back-link" to="/dashboard">&larr; Back to my Learning</Link>
             <div className="detail-header">
                 <div>
                     <span className="welcome-eyebrow">Course</span>

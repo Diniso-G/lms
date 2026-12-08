@@ -92,7 +92,7 @@ if (loading) return <p> Loading announcements...</p>;
 
 return (
         <div className="dashboard page-enter">
-            <Link className="back-link" to={`/lecturer/course/${courseId}`}>&larr; Back to {courseTitle}-COMEBACK TO THIS PLES</Link>
+            <Link className="back-link" to={`/lecturer/course/${courseId}`}>&larr; Back to {courseTitle}</Link>
             <div className="detail-header">
                 <div>
                     <span className="welcome-eyebrow">Announcements</span>

@@ -58,7 +58,7 @@ if (loading) return <p>Loading...</p>;
 
 return (
     <div className="dashboard page-enter">
-        <Link className="back-link" to="/admin-dashboard">&larr; Back to OverView RETURN HERE</Link>
+        <Link className="back-link" to="/admin-dashboard">&larr; &larr; Back to Dashboard</Link>
         <h1>User Management</h1>
 
         <button className="btn btn-desc" onClick={() => setShowUsers(prev => !prev)}>
@@ -72,10 +72,18 @@ return (
                 {users.map(user => (
                     <li key = {user.id} className="user-item">
                         <div className="course-left">
+                            <div className="assignment-column">
+                                <strong>User name</strong>
+                            </div>
+                            <p> </p>
                             <strong>{user.name}</strong><br/>
                             <small>{user.email}</small>
                         </div>
                         <div className="course-right">
+                            <div className="assignment-column">
+                                <strong>Actions</strong>
+                            </div>
+                            <p> </p>
                             {user.role !== 'admin' && (
                             <button className="btn btn-promote" onClick={() => changeUserRole(user.id, "admin")}>
                                 Promote to Admin
@@ -100,7 +108,10 @@ return (
                                 Delete User
                             </button>
                         </div>
-                        <span>{user.role}</span>
+                        <div className="assignment-column">
+                            <strong>User role</strong>
+                            <span>{user.role}</span>
+                        </div>
                     </li>
                 ))}
             </ul>
