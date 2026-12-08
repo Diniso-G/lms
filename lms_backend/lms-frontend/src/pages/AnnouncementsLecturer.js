@@ -118,12 +118,12 @@ return (
                         <li key={a.id} className="announcement-item">
                             <div className="assignment-details">
                                 <div className="assignment-column">
-                                    <strong>Content</strong>
-                                    <p>{a.content}</p>
-                                </div>
-                                <div className="assignment-column">
                                     <strong>Date</strong>
                                     <small>{new Date(a.createdAt).toLocaleString()}</small>
+                                </div>
+                                <div className="assignment-column">
+                                    <strong>Content</strong>
+                                    <p>{a.content}</p>
                                 </div>
                                 <button className="btn btn-delete" onClick={()=> deleteAnnouncement(courseId, a.id)}>
                                 Delete

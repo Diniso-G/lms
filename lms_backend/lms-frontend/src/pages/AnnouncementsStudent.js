@@ -47,8 +47,16 @@ return (
                 <ul className="announcement-list">
                     {announcementByCourse[courseId].map(a => (
                         <li key={a.id} className="announcement-item">
-                            <p>{a.content}</p>
-                            <small>{new Date(a.createdAt).toLocaleString()}</small>
+                            <div className="assignment-details">
+                                <div className="assignment-column">
+                                    <strong>Date</strong>
+                                    <small>{new Date(a.createdAt).toLocaleString()}</small>
+                                </div>
+                                <div className="assignment-column">
+                                    <strong>Announcement</strong>
+                                    <p>{a.content}</p>
+                                </div>
+                            </div>
                         </li>
                     ))}
                 </ul>
