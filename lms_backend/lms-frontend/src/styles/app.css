@@ -288,6 +288,9 @@ body {
     gap: 20px;
     align-items: center;
 }
+.footer-legal p {
+    margin: 0;
+}
 .footer-contact {
     display: flex;
     gap: 20px;
