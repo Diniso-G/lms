@@ -14,7 +14,7 @@ import AssignmentsStudent from './pages/AssignmentsStudent';
 import AnnouncementsStudent from './pages/AnnouncementsStudent';
 import AdminCourses from './pages/AdminCourses';
 import AdminUsers from './pages/AdminUsers';
-
+import ProfilePage from './pages/ProfilePage.js';
 
 import './styles/app.css';
 
@@ -58,7 +58,9 @@ function Navbar(){
       <NavLink to='/login'   className={({isActive}) => isActive ? 'active' : ''}>Login</NavLink>
       */}
       <NavLink to={dashboardPath} className={({isActive}) => isActive ? 'active' : ''}>Dashboard</NavLink>
-
+      {role && (
+        <NavLink to='/profile' className={({isActive}) => isActive ? 'active' : ''}>Profile</NavLink>
+      )}
     </nav>
   );
 }
@@ -111,6 +113,8 @@ function App(){
           <Route path='/admin-dashboard' element={<AdminDashboard/>}/>
           <Route path='/admin/courses' element={<AdminCourses/>}/>
           <Route path='/admin/users' element={<AdminUsers/>}/>
+
+          <Route path='/profile' element={<ProfilePage/>}/>
         </Routes>
       </div>
       <FootBar />

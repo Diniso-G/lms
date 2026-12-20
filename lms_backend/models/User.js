@@ -30,7 +30,10 @@ const User = sequelize.define('User',{
     phone: { type: DataTypes.STRING(30), allowNull: true},
     location: { type: DataTypes.STRING, allowNull: true},
     dateOfBirth: { type: DataTypes.DATEONLY, allowNull: true},
-    socialLinks: { type: DataTypes.JSON, allowNull: true},
+    socialLinks: { type: DataTypes.TEXT, allowNull: true,
+        get() { const v = this.getDataValue('socialLinks'); return v ? JSON.parse(v) : null;},
+        set(v) {this.setDataValue('socialLinks', v == null ? null : JSON.stringify(v));}
+    },
 
     studentNumber: { type: DataTypes.STRING, allowNull: true},
     program: { type: DataTypes.STRING, allowNull: true},
@@ -39,7 +42,10 @@ const User = sequelize.define('User',{
     department: { type: DataTypes.STRING, allowNull: true},
     title: { type: DataTypes.STRING, allowNull: true},
     officeHours: { type: DataTypes.STRING, allowNull: true},
-    subjects: { type: DataTypes.JSON, allowNull: true},
+    subjects: { type: DataTypes.JSON, allowNull: true,
+        get() { const v = this.getDataValue('subjects'); return v ? JSON.parse(v) : null;},
+        set(v) {this.setDataValue('subjects', v == null ? null : JSON.stringify(v));}
+    },
 
 });
 //User.belongsToMany(Course, {through: 'UserCourses'});

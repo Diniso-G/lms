@@ -12,6 +12,7 @@ const adminRoutes = require('./routes/admin.routes');
 const assignmentRoutes = require('./routes/assignment.routes');
 const announcementRoutes = require('./routes/announcement.routes');
 
+const path = require('path');
 
 const app = express();
 console.log('Starting LMS Server');
@@ -30,6 +31,9 @@ app.use('/api/announcements', announcementRoutes);
 app.get('/', (req, res) => {
     res.send('LMS API running');
 });
+
+app.use('/uploads/avatars', express.static(path.join(__dirname, 'uploads', 'avatars')));
+app.use('/api/profile', require('./routes/profile.routes'));
 
 setInterval(() => {
   console.log('Server still alive...');

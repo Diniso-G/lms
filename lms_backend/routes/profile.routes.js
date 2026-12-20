@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const auth = require('../middleware/auth.middleware');
 
-const currentUser = require('../middleware/auth.middleware');
+const currentUser = require('../middleware/currentUser.middleware');
 const avatarUpload = require('../middleware/avatar.middleware');
 const profile = require('../controllers/profile.controller');
 

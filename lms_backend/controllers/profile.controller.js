@@ -101,7 +101,7 @@ exports.changePassword = async (req, res) => {
 
 exports.getUserProfile = async (req, res) => {
     try {
-        const {id = Number(req.params.id);
+        const id = Number(req.params.id);
         if (!Number.isInteger(id)) 
             return res.status(400).json({error: 'Invalid user id'});
         const target = await User.findByPk(id, {attributes: {exclude: ['password'] }});
