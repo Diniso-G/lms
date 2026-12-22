@@ -1,4 +1,7 @@
+const { isPrimitive } = require('sequelize/lib/utils');
 const {User, Course, Submission} = require('../models');
+
+const {Op, ValidationError} = require('sequelize');
 
 exports.getAllUsers = async (req, res) => {
     try {
@@ -147,5 +150,58 @@ exports.deleteCourse = async (req, res) => {
     } catch (err) {
         console.error('Error deleted course', err);
         res.status(500).json({error: 'Failed to delete course'});
+    }
+};
+
+
+const ADMIN_EDITABLE = ['name', 'bio', 'phone', 'location', 'dateOfBirth', 'studentNumber', 'program', 'yearOfStudy', 'department', 'title', 'officeHours', 'subjects', 'isActive'];
+const isHttpUrl = (s) => s === '' || /^https?:\/\/\S+$/i.test(s);
+
+exports.updateUserDetails = async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id)) return res.status(400).json({message: 'Invalid user id'});
+
+        const user = await User.findByPk(id, {attributes: {exclude: ['password']}});
+        if (!user) return res.status(404).json({message: 'User not found'});
+
+        const updates = {};
+        ADMIN_EDITABLE.forEach((f) => { if (req.body[f] !== undefined) updates[f] = req.body[f];});
+
+        if (updates.name !== undefined) updates.name = String(updates.name).trim();
+        ['dateOfBirth', 'yearOfStudy'].forEach((f) => {if (updates[f] === '') updates[f] = null;});
+
+        if (updates.studentNumber !== undefined) {
+            const num = updates.studentNumber === null ? '' : String(updates.studentNumber).trim();
+            if (num && user.role !== 'studemt')
+                return res.status(400).json({message: 'Student numbers can only be assigned to students'});
+            if (num) {
+                const taken = await User.findOne({where: {studentNumber: num, id: { [Op.ne]: id}}});
+                if (taken)
+                    return res.status(400).json({message: 'That student number is already assigned to another user'});
+            }
+            updates.studentNumber = num || null;
+        }
+
+        if (updates.isActive !== undefined) {
+            if (typeof updates.isActive !== 'boolean')
+                return res.status(400).json({message: 'isActive must be true or false'});
+            if (id === req.user.id && updates.isActive === false)
+                return res.status(400).json({message: 'You cannot deactivate your own account'});
+        }
+
+        if (updates.subjects !== undefined) {
+            if (!Array.isArray(updates.subjects))
+                return res.status(400).json({message: 'Subject must be in list'});
+            updates.subjects = updates.subjects.map((s) => String(s).trim()).filter(Boolean);
+        }
+
+        await user.update(updates);
+        res.json(user);
+    } catch (e) {
+        if (e instanceof ValidationError)
+            return res.status(400).json({message: e.errors[0]?.message || 'Va;idation failed'});
+        console.error('updateUserDetails:', e);
+        res.status(500).json({message: 'Server error'});
     }
 };

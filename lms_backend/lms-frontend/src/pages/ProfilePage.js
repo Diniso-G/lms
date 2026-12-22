@@ -55,7 +55,7 @@ function ProfilePage(){
     const courses = profile.courses || [];
 
     return (
-        <div style={{maxWidth: 600, margin: '2rem auto'}}>
+        <div className="course-card" style={{maxWidth: 600, margin: '2rem auto'}}>
             {profile.avatar ? (
                 <img src={`${SERVER}${profile.avatar}`} alt="avatar" style={{width: 120, height: 120, borderRadius: '50%', objectFit: 'cover'}} />
             ) : (
@@ -134,10 +134,79 @@ function ProfilePage(){
                     <button type="submit">Save</button>
                     <button type="button" onClick={() => {setForm(profile); setEditing(false);}}>Cancel</button>
                 </form>
-            )}   
+            )}  
+
+            {!editing && <ChangePasswordForm />} 
         </div>
     );
 }
 
+function ChangePasswordForm(){
+
+    const [open, setOpen] = useState(false);
+    const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: ''});
+    const [saving, setSaving] = useState(false);
+   
+    const [status, setStatus] = useState({type: '', text: ''});
+
+
+    const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value});
+    
+    const close = () => {
+        setOpen(false);
+        setForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+    };
+
+    const submit = async (e) => {
+        e.preventDefault();
+        setStatus({type: '', text: ''});
+        
+        if (form.newPassword.length < 8)
+            return setStatus({type: 'error', text: 'New password must be at least 8 characters'});
+        if (form.newPassword !== form.confirmPassword)
+            return setStatus({type: 'error', text: 'New passwords do not match'});
+        if (form.newPassword === form.confirmPassword)
+            return setStatus({type: 'error', text: 'New password must be different from the current one'});
+
+        setSaving(true);
+        try {
+            const res = await fetch(`${API}/profile/password`, {method: 'PUT', headers: {'Content-Type': 'application/json', ...authHeaders()}, body: JSON.stringify({currentPassword: form.currentPassword, newPassword: form.newPassword})});
+
+            const data = await res.json();
+            if (!res.ok) return setStatus({type: 'error', text: data.error || 'Could not change password'});
+            close();
+            setStatus({type: 'success', text: 'Password updated'});
+        } catch {
+            setStatus({type: 'error', text: 'Could not reach the server'});
+        } finally {
+            setSaving(false);
+        }
+    };
+
+
+    return (
+        <div className="course-card">
+            <h3>Password</h3>
+            {status.text && <p className={`form-message ${status.type}`}>{status.text}</p>}
+
+            {!open ? (
+                <button type="button" onClick={() => {setStatus({type: '', text: ''}); setOpen(true);}}>
+                    Change password
+                </button>
+            ) : (
+                <form onSubmit={submit}>
+                    <input type="password" name="currentPassword" placeholder="Current Password" value={form.currentPassword} onChange={onChange} autoComplete="current-password" required/>
+
+                    <input type="password" name="newPassword" placeholder="New Password" value={form.newPassword} onChange={onChange} autoComplete="new-password" required/>
+
+                    <input type="password" name="confirmPassword" placeholder="Confirm Password" value={form.confirmPassword} onChange={onChange} autoComplete="new-password" required/>
+
+                    <button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Update password'}</button>
+                    <button type="button" onClick={close}>Cancel</button>
+                </form>
+            )}
+        </div>
+    );
+}
 
 export default ProfilePage;

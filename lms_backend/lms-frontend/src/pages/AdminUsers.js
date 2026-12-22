@@ -107,9 +107,10 @@ return (
                             <button className="btn btn-delete" onClick={() => deleteUser(user.id)}>
                                 Delete User
                             </button>
+                            <Link className="btn btn-desc" to={`/admin/users/${user.id}/edit`}>Edit details</Link>
                         </div>
                         <div className="assignment-column">
-                            <strong>User role</strong>
+                            <Link to={`/profile/${user.id}`}><strong>User role</strong></Link>
                             <span>{user.role}</span>
                         </div>
                     </li>

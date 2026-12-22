@@ -31,6 +31,21 @@ This project demonstrates full-stack development, REST APIs, authentication, dat
 - Delete/remove users
 - View system-wide stats such as total users, total courses, total enrollments and total submissions
 
+
+## User Profiles
+Every user (student, lecturer, admin) has a profile page at `/profile` where they can view and edit their details, upload a profile photo, and see their courses.
+
+- View and edit personal details: name, bio, phone, location, date of birth, social links
+- Profile photo upload (JPG, PNG, WebP, max 2 MB)
+- Role-specific fields:
+    - **Students:** student number (assigned by an admin, read-only for student), program, year of study, enrolled courses
+    - **Lecturers:** title, department, office hours, subjects, courses taught
+    - **Admins:** common fields only
+- Change password (requires the current password; minimum 8 characters)
+- Viewing other user's profiles, depending on role:
+    - Admins see everything
+    - Lecturers see academic details of students enrolled in their own courses
+    - Everyone else sees public info only (name, photo, bio, role)
 ---
 
 ## System Architecture
@@ -109,6 +124,7 @@ lms/
 |   |   |-- assignment.controller.js 
 |   |   |-- auth.controller.js 
 |   |   |-- course.controller.js 
+|   |   |-- profile.controller.js 
 |   |-- lms-frontend/
 |   |   |-- public/
 |   |   |-- src/
@@ -123,6 +139,7 @@ lms/
 |   |   |   |   |-- CourseDetailLecturer.js
 |   |   |   |   |-- CourseDetailStudent.js
 |   |   |   |   |-- DashboardPg.js
+|   |   |   |   |-- ProfilePage.js
 |   |   |   |   |-- LecturerDashboard.js
 |   |   |   |   |-- LoginForm.js
 |   |   |   |   |-- RefistrationForm.js
@@ -142,6 +159,8 @@ lms/
 |   |-- middleware/
 |   |   |-- auth.middleware.js 
 |   |   |-- upload.middleware.js 
+|   |   |-- currentUser.middleware.js 
+|   |   |-- avatar.middleware.js 
 |   |-- models/
 |   |   |-- Annoucement.js 
 |   |   |-- Assignment.js 
@@ -154,10 +173,12 @@ lms/
 |   |   |-- annoucement.routes.js 
 |   |   |-- assignment.routes.js 
 |   |   |-- auth.routes.js 
-|   |   |-- course.routes.js  
+|   |   |-- course.routes.js
+|   |   |-- profile.routes.js  
 |   |-- uploads/
 |   |   |-- courses/
 |   |   |-- submissions/
+|   |   |-- avatars/
 |   |-- api_test.http 
 |   |-- index.js
 |   |-- package-lock.json

@@ -15,6 +15,8 @@ import AnnouncementsStudent from './pages/AnnouncementsStudent';
 import AdminCourses from './pages/AdminCourses';
 import AdminUsers from './pages/AdminUsers';
 import ProfilePage from './pages/ProfilePage.js';
+import UserProfile from './pages/UserProfile.js';
+import AdminEditUser from './pages/AdminEditUser.js';
 
 import './styles/app.css';
 
@@ -115,6 +117,8 @@ function App(){
           <Route path='/admin/users' element={<AdminUsers/>}/>
 
           <Route path='/profile' element={<ProfilePage/>}/>
+          <Route path='/profile/:id' element={<UserProfile/>}/>
+          <Route path='/admin/users/:id/edit' element={<AdminEditUser/>}/>
         </Routes>
       </div>
       <FootBar />

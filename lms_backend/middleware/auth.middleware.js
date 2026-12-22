@@ -1,5 +1,7 @@
 const jwt = require('jsonwebtoken');
 
+const {User} = require('../models');
+
 module.exports = (req, res, next) => {
     const authHeader = req.headers.authorization;
     if (!authHeader) return res.status(401).json({ error: 'No token Provided' });
@@ -17,3 +19,14 @@ module.exports = (req, res, next) => {
 
 };
 
+module.exports.requireAdmin = async (req, res, next) => {
+    try {
+        const user = await User.findByPk(req.user.id, {attributes: ['id', 'role', 'isActive']});
+        if (!user || !user.isActive || user.role !== 'admin')
+            return res.status(403).json({message: 'Access denied'});
+        next();
+    } catch (err) {
+        console.error('requireAdmin error:', err);
+        res.status(500).json({ error: 'Invalid/Expired Token'});
+    }
+};
