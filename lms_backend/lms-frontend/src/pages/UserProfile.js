@@ -1,5 +1,5 @@
 import {useEffect, useState} from "react";
-import {useNavigate, Link, useParams} from "react-router-dom";
+import {useNavigate, useParams} from "react-router-dom";
 
 const SERVER = process.env.REACT_APP_SERVER_URL || 'http://localhost:5000';
 const API = `${SERVER}/api`;
@@ -75,7 +75,7 @@ function UserProfile(){
                 <>
                     {user.department && <p>Department: {user.department}</p>}
                     {user.officeHours && <p>Office Hours: {user.officeHours}</p>}
-                    {user.subjects?.length > 0 && <p>Subjects: {user.subjects.join(', ')}</p>}
+                    {Array.isArray(user.subjects) && user.subjects.length > 0 && <p>Subjects: {user.subjects.join(', ')}</p>}
                 </>
             )}
             

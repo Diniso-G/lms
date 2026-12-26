@@ -42,8 +42,12 @@ const User = sequelize.define('User',{
     department: { type: DataTypes.STRING, allowNull: true},
     title: { type: DataTypes.STRING, allowNull: true},
     officeHours: { type: DataTypes.STRING, allowNull: true},
-    subjects: { type: DataTypes.JSON, allowNull: true,
-        get() { const v = this.getDataValue('subjects'); return v ? JSON.parse(v) : null;},
+    subjects: { type: DataTypes.TEXT, allowNull: true,
+        get() { const v = this.getDataValue('subjects'); 
+            if (!v) return null;
+            try { return JSON.parse(v);}
+            catch { return v.split(',').map((s) => s.trim()).filter(Boolean); }
+        },
         set(v) {this.setDataValue('subjects', v == null ? null : JSON.stringify(v));}
     },
 
