@@ -163,7 +163,8 @@ exports.getMyCourses = async (req, res) => {
         const user = await User.findByPk(userId, {
             include: {
                 model: Course, attributes: ['id', 'title', 'description', 'documentPath'],
-                through: { attributes: [] }
+                through: { attributes: [] },
+                include: [{model: User, as: 'lecturer', attributes: ['id', 'name']}]
             }
         });
         if (!user) return res.status(404).json({ message: 'User not found'});

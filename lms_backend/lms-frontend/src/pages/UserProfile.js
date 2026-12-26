@@ -96,9 +96,7 @@ function UserProfile(){
                     {courses.map((c) => <li key={c.id}>{c.title || c.name || `Course ${c.id}`}</li>)}
                 </ul>
                 </>
-            )}
-
-            <p><Link to='/profile'>My profile</Link></p> 
+            )} 
         </div>
     );
 }

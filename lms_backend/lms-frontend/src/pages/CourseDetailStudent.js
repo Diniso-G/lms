@@ -62,6 +62,8 @@ function CourseDetailStudent(){
             </div>
     
             <p>{course.description}</p>
+            <p>Lecturer: {' '}
+                {course.lecturer ? <Link to={`/profile/${course.lecturer.id}`}>{course.lecturer.name}</Link> : 'Not assigned yet'}</p>
             <h2>Course Document</h2>
             {course.documentPath ? (
                 <p><a href = 
