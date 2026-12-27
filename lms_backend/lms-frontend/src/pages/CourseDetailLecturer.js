@@ -20,6 +20,8 @@ function CourseDetailLecturer(){
     const [showStudents, setShowStudents] = useState({});
     const [studentsByCourse, setStudentsByCourse] = useState({});
     
+    const [capacity, setCapacity] = useState('');
+    const [requests, setRequests] = useState([]);
         
     useEffect(() => {
     axios.get(`http://localhost:5000/api/courses/${id}`, {
@@ -34,6 +36,29 @@ function CourseDetailLecturer(){
             setLoading(false);
         });
     }, [id, token]);
+
+    useEffect(() => {
+    axios.get(`http://localhost:5000/api/courses/${id}/requests`, {
+        headers: {Authorization: `Bearer ${token}`}
+        })
+        .then(res => {
+            setRequests(res.data)
+        })
+        .catch(err => {
+            console.error(err);
+        });
+    }, [id, token]);
+
+    const decide = (userId, approve) => {
+    axios.get(`http://localhost:5000/api/courses/${id}/requests/${userId}`, {
+        headers: {Authorization: `Bearer ${token}`}
+        })
+        .then(() =>
+            setRequests(requests.filter(r => r.id !== userId)))
+        .catch(err => {
+            alert(err.response?.data?.message || 'Failed')
+        });
+    };
 
     const handleFileChange = (courseId, file) => {
         setSelectedFile(prev => ({ ...prev, [courseId]: file}));
@@ -196,10 +221,27 @@ function CourseDetailLecturer(){
                         <textarea value={editInputs[course.id]?.description || ''} onChange={e => handleEditInputChange(course.id, 'description', e.target.value)} />
                         <label>Course Description</label>
                     </div>
+                    <div className="input-group">
+                        <label>Capacity (levae empty for no limit)
+                            <input type="number" min='1' value={capacity} onChange={e => setCapacity(e.target.value)} />
+                        </label> 
+                    </div>
                     <button className="btn btn-enroll" onClick={() => saveCourseEdit(course.id)}>
                         Save Changes
                     </button>
                 </div>
+            )}
+            <h2>Enrollment requests</h2>
+            {requests.length === 0 ? <p>No pending requests.</p> : (
+                <ul>
+                    {requests.map(r => (
+                        <li key={r.id}>
+                            <Link to={`/profile/${r.id}`}>{r.name}</Link> ({r.email})
+                            <button className="btn btn-primary" onClick={() => decide(r.id, true)}>Approve</button>
+                            <button className="btn btn-delete" onClick={() => decide(r.id, false)}>Reject</button>
+                        </li>
+                    ))}
+                </ul>
             )}
 
             <h2>Enrolled Students</h2>

@@ -1,15 +1,20 @@
-const {User, Course, Assignment, Submission} = require('../models');
+const fs = require('fs');
+const {User, Course, Assignment, Submission, UserCourses} = require('../models');
 
+const discardUpload = (req) => { if (req.file) fs.unlink(req.file.path, () => {}); };
 exports.createAssignment = async (req, res) => {
     try {
         if (req.user.role !== 'lecturer'){
             return res.status(403).json({message: 'Only lecturers can create assignments'});
         }
-        const {title, description, dueDate} = req.body;
+        const {title, description, dueDate, allowLate} = req.body;
         const courseId = req.params.courseId;
 
         if (!title || !description || !dueDate){
             return res.status(400).json({message: 'Title, description and due date are required'});
+        }
+        if (isNaN(new Date(dueDate))){
+            return res.status(400).json({message: 'Invalid due date'});
         }
         const course = await Course.findByPk(courseId);
         if (!course) {
@@ -18,7 +23,7 @@ exports.createAssignment = async (req, res) => {
         if (course.lecturerId !== req.user.id){
             return res.status(403).json({message: 'Not authorised for this course'});
         }
-        const assignment = await Assignment.create({title, description, dueDate, courseId });
+        const assignment = await Assignment.create({title, description, dueDate, courseId, allowLate: allowLate !== false && allowLate !== 'false' });
         res.status(201).json({message: 'Assignment creared', assignment});
     } catch (err){
         console.error('Error fetching error', err);
@@ -36,8 +41,9 @@ exports.getAssignmentsForCourse = async (req, res) => {
         }
 
         if(req.user.role === 'student') {
-            const student = await User.findByPk(req.user.id);
-            const isEnrolled = await course.hasUser(student);
+            //const student = await User.findByPk(req.user.id);
+            //const isEnrolled = await course.hasUser(student);
+            const isEnrolled = await UserCourses.count({where: {CourseId: courseId, UserId: req.user.id, status: 'approved'}});
 
             if(!isEnrolled) {
                 return res.status(403).json({message: 'You are not enrolled in this course'});
@@ -45,7 +51,7 @@ exports.getAssignmentsForCourse = async (req, res) => {
         }
 
         const assignments = await Assignment.findAll({
-            where: {courseId}, attributes: ['id', 'title', 'description', 'dueDate']
+            where: {courseId}, attributes: ['id', 'title', 'description', 'dueDate', 'allowLate']
         });
         res.status(200).json(assignments);
     } catch (err){
@@ -67,24 +73,38 @@ exports.submitAssignment = async (req, res) => {
         }
 
         const course = await Course.findByPk(assignment.courseId);
-        const student = await User.findByPk(studentId);
-        const isEnrolled = await course.hasUser(student);
+        //const student = await User.findByPk(studentId);
+        //const isEnrolled = await course.hasUser(student);
+
+        const isEnrolled = await UserCourses.count({where: {CourseId: course.id, UserId: studentId, status: 'approved'}});
+
         if (!isEnrolled) {
+            discardUpload(req);
             return res.status(403).json({message: 'You are not enrolled in this course'});
         }
         if (!req.file){
             return res.status(400).json({message: 'A file is required for submission'});
         }
+
+        let isLate = false;
+        if (assignment.dueDate && new Date() > new Date(assignment.dueDate)) {
+            if (!assignment.allowLate) {
+                discardUpload(req);
+                return res.status(403).json({message: 'The deadline has passed and late submissions are not allowed'});
+            }
+            isLate = true;
+        }
         const existing = await Submission.findOne({where: {assignmentId, studentId} });
         if (existing){
             existing.filePath = req.file.filename;
             existing.submittedAt = new Date();
+            existing.isLate = isLate;
             await existing.save();
             return res.status(200).json({message: 'Submission updated', submission: existing});
         }
 
         const submission = await Submission.create({
-            filePath: req.file.filename, assignmentId, studentId
+            filePath: req.file.filename, assignmentId, studentId, isLate
         });
         res.status(201).json({message: 'Assignment submitted', submission});
     } catch (err){
@@ -100,6 +120,10 @@ exports.getSubmissionsForAssignment = async (req, res) => {
         }
 
         const assignmentId = req.params.id;
+        const assignment = await Assignment.findByPk(assignmentId);
+        if (!assignment) return res.status(404).json({message: 'Assignment not found'});
+        const course = await Course.findByPk(assignment.courseId);
+        if (course.lecturerId !== req.user.id) return res.status(403).json({message: 'Not authorised for this course'});
         const submissions = await Submission.findAll({
             where: {assignmentId}, include: {model: User, attributes: ['id', 'name', 'email']}
         });
@@ -124,6 +148,11 @@ exports.gradeSubmission = async (req, res) => {
         const submission = await Submission.findByPk(submissionId);
         if (!submission) return res.status(404).json({error: 'Submission not found'});
 
+        const assignment = await Assignment.findByPk(submission.assignmentId);
+        
+        const course = await Course.findByPk(assignment.courseId);
+        if (course.lecturerId !== req.user.id) return res.status(403).json({message: 'Not authorised for this course'});
+        
         submission.grade = grade;
         submission.feedback = feedback || null;
         await submission.save();

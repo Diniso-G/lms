@@ -1,12 +1,16 @@
-const {Course, User} = require('../models');
+const { where, json } = require('sequelize');
+const {Course, User, UserCourses} = require('../models');
 
 //CREATE COURSE
 exports.createCourse = async (req, res) => {
     try{
-        const { title, description} = req.body;
+        const { title, description, capacity} = req.body;
         if (!title || !description){
             return res.status(400).json({message: 'Title and description are required'});
         }
+        const cap = capacity === '' || capacity == null ? null : Number(capacity);
+        if (cap !== null && (!Number.isInteger(cap) || cap < 1))
+            return res.status(400).json({message: 'Capacity must ne a whole number of 1 or more'});
         const course = await Course.create({ title, description, lecturerId: req.user.id});
         res.status(201).json({message: 'Course Created', course});
     } catch (err){
@@ -23,11 +27,11 @@ exports.getCourses = async (req, res) => {
         if (req.user.role === 'lecturer') {
             courses = await Course.findAll({
                 where: { lecturerId: req.user.id},
-                attributes: ['id', 'title', 'description', 'documentPath']
+                attributes: ['id', 'title', 'description', 'capacity', 'documentPath']
             });
         } else {
             courses = await Course.findAll({
-                attributes: ['id', 'title', 'description', 'documentPath']
+                attributes: ['id', 'title', 'description', 'capacity', 'documentPath']
             });
         }
         res.status(200).json(courses);
@@ -40,7 +44,7 @@ exports.getCourses = async (req, res) => {
 exports.getCourseById = async (req, res) => {
     try {
         const courseId = req.params.id;
-        const course = await Course.findByPk(courseId, { attributes: ['id', 'title', 'description', 'documentPath', 'lecturerId']});
+        const course = await Course.findByPk(courseId, { attributes: ['id', 'title', 'description', 'capacity', 'documentPath', 'lecturerId']});
 
         if (!course) {
             return res.status(404).json({message: "Course not found"});
@@ -76,11 +80,50 @@ exports.enrolCourse = async (req, res) => {
 
         await course.addUser(user);
         res.status(200).json({message: ` User enrolled in course: ${course.title}`});
+    
+        if (await course.hasUser(req.user.id)) return res.status(400).json({message: 'Already enrolled or waiting for approval'});
+
+        if (course.capacity) {
+            const taken = await UserCourses.count({where: {CourseId: course.id, status: 'approved'}});
+            if (taken >= course.capacity) return res.status(400).json({message: 'This course is full'});
+        }
+
+        const status = course.requiresApproval ? 'pending': 'approved';
+        await course.addUser(req.user.id, {through: {status} });
+        res.status(201).json({message: status === 'pending' ? 'Request sent. Waiting for the lecturer to approve.' : 'Enrolled successfully'});
     } catch (err){
         console.error('Error! Enrolling in course', err);
         res.status(500).json({message: 'Server error'});
     }
 
+};
+
+const canManage = (req, course) => req.user.role === 'admin' || course.lecturerId === req.user.id;
+
+exports.getPendingRequests = async (req, res) => {
+    const course = await Course.findByPk(req.params.id);
+    if (!course) return res.status(404).json({message: 'Course not found'});
+    if (!canManage(req, course)) return res(403).json({message: 'Access denied'});
+    const users = await course.getUsers({attributes: ['id', 'name', 'email'], through: {where: {status: 'pending'}}, joinTableAttributes: []});
+    res.json(users);
+};
+
+exports.decideEnrollment = async (req, res) => {
+    const {id, userId} = req.params;
+    const course = await Course.findByPk(id);
+    if (!course) return res.status(404).json({message: 'Course not found'});
+    if (!canManage(req, course)) return res(403).json({message: 'Access denied'});
+    const where = {CourseId: id, UserId: userId, status: 'pending' };
+    if (req.body.approve) {
+        if (course.capacity) {
+            const taken = await UserCourses.count({where: {CourseId: id, status: 'approved'}});
+            if (taken >= course.capacity) return res.status(409).json({message: 'This course is full'})
+        }
+        await UserCourses.update({status: 'approved'}, {where});
+    } else {
+        await UserCourses.destroy({where});
+    }
+    res.json({message: req.body.approve ? 'Approved': 'Rejected'});
 };
 
 exports.unenrolCourse = async (req, res) => {
@@ -106,7 +149,10 @@ exports.unenrolCourse = async (req, res) => {
 exports.updateCourse = async (req, res) => {
     try{
         const courseId = req.params.id;
-        const { title, description} = req.body;
+        const { title, description, capacity} = req.body;
+        const cap = capacity === '' || capacity == null ? null : Number(capacity);
+        if (cap !== null && (!Number.isInteger(cap) || cap < 1))
+            return res.status(400).json({message: 'Capacity must ne a whole number of 1 or more'});
 
         const course = await Course.findByPk(courseId);
         if (!course) return res.status(404).json({ error: 'Course not found'});
@@ -162,7 +208,7 @@ exports.getMyCourses = async (req, res) => {
         const userId = req.user.id;
         const user = await User.findByPk(userId, {
             include: {
-                model: Course, attributes: ['id', 'title', 'description', 'documentPath'],
+                model: Course, attributes: ['id', 'title', 'description', 'documentPath', 'capacity'],
                 through: { attributes: [] },
                 include: [{model: User, as: 'lecturer', attributes: ['id', 'name']}]
             }

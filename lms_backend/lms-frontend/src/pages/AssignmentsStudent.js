@@ -115,6 +115,8 @@ return (
                     <ul className="assignment-list">
                         {assignmentsByCourse[courseId].map(assignment => {
                             const submission = mySubmission[assignment.id];
+                            const due = assignment.dueDate ? new Date(assignment.dueDate) : null;
+                            const overdue = due && new Date() > due;
                             return (
                                 <li key={assignment.id} className="assignment-item">
                                 <div className="assignment-details">
@@ -129,6 +131,8 @@ return (
                                     <div className="assignment-column">
                                         <strong>Due Date</strong>
                                         <small>Due: {new Date(assignment.dueDate).toLocaleDateString()}</small>
+                                        <p>Due: {due ? due.toLocaleString() : 'No deadline'}</p>
+                                        {overdue && <span className="badge">{assignment.allowLate ? 'Overdue: will be marked late' : 'Closed'}</span>}
                                     </div>
                                 </div>
 

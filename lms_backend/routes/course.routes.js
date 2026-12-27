@@ -36,5 +36,7 @@ router.delete('/:id', auth, courseController.deleteCourse);
 router.delete('/:id/enrol', auth, courseController.unenrolCourse);
 router.get('/:id/students', auth, courseController.getEnrolledStudents);
 
+router.get('/:id/requests', auth, courseController.getPendingRequests);
+router.put('/:id/requests/:userId', auth, courseController.decideEnrollment);
 
 module.exports = router;

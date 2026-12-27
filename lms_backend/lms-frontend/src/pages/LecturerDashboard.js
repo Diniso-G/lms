@@ -14,6 +14,7 @@ function LecturerDashboard(){
     const [description, setDescription] = useState('');
 
     const [showForm, setShowForm] = useState(false);
+    const [capacity, setCapacity] = useState('');
     /*
     const [selectedFiles, setSelectedFiles] = useState({});
 
@@ -381,6 +382,13 @@ return (
                 <textarea placeholder="" value={description}
                     onChange={e => setDescription(e.target.value)}/>
                 <label>Course Description</label> 
+            </div>
+
+            <br />
+            <div className="input-group">
+                <label>Capacity (levae empty for no limit)
+                    <input type="number" min='1' value={capacity} onChange={e => setCapacity(e.target.value)} />
+                </label> 
             </div>
 
             <br />

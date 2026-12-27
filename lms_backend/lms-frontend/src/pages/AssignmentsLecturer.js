@@ -25,6 +25,7 @@ function AssignmentsLecturer(){
     const [submissionsByAssignment, setSubmissionsByAssignment] = useState({});
     const [gradeInputs, setGradeInputs] = useState({});
 
+    const [allowLate, setAllowLate] = useState(true);
     useEffect(() => {
     axios.get(`http://localhost:5000/api/assignments/course/${id}`, {
         headers: {Authorization: `Bearer ${token}`}
@@ -161,7 +162,13 @@ return (
                             </div>
                             <div className="input-group">
                                 <label>Assignment Due Date</label>
-                                <input type="date" value={assignmentDueDate[id] || ''} onChange={e => setAssignmentDueDate(prev => ({ ...prev, [id]: e.target.value}))}/>
+                                <input type="datetime-local" value={assignmentDueDate[id] || ''} onChange={e => setAssignmentDueDate(prev => ({ ...prev, [id]: e.target.value}))}/>
+                            </div>
+                            <div className="input-group">
+                                <label>
+                                    <input type="checkbox" checked={allowLate} onChange={e => setAllowLate(e.target.checked)}/>
+                                    Accept late submissions
+                                </label>
                             </div>
                             <button className="btn btn-enroll" onClick={() => createAssignment(id)}>
                                 Create Assignment
@@ -187,6 +194,7 @@ return (
                                         <div className="assignment-column">
                                             <strong>Due Date</strong>
                                             <span>{new Date(assignment.dueDate).toLocaleDateString()}</span>
+                                                dueDate: assignmentDueDate ? new Date(dueDate).toISOString() : null, allowLate
                                         </div>
                                         <div>
                                             <div className="assignment-column assignment-actions">
