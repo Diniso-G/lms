@@ -15,6 +15,8 @@ const Submission = sequelize.define('Submission', {
         type: DataTypes.DATE, defaultValue: DataTypes.NOW},
     assignmentId: {
         type: DataTypes.INTEGER, allowNull:false},
+    isLate: {
+        type: DataTypes.BOOLEAN, allowNull:false, defaultValue: false},
     studentId: {
         type: DataTypes.INTEGER, allowNull:false
     }

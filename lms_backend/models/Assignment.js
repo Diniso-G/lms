@@ -10,7 +10,9 @@ const Assignment = sequelize.define('Assignment', {
     description: {
         type: DataTypes.TEXT, allowNull:false},
     dueDate: {
-        type: DataTypes.DATE, allowNull:false},
+        type: DataTypes.DATE, allowNull:true},
+    allowLate: {
+        type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true},
     courseId: {
         type: DataTypes.INTEGER, allowNull:false
     }

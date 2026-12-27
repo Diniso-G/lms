@@ -8,8 +8,11 @@ const Submission = require('./Submission');
 
 const Announcement = require('./Announcement');
 
-User.belongsToMany(Course, {through: 'UserCourses'});
-Course.belongsToMany(User, {through: 'UserCourses'});
+const {DataTypes} = require('sequelize');
+const UserCourses = sequelize.define('UserCourses', {status: {type: DataTypes.ENUM('approved', 'pending'), allowNull: false, defaultValue: 'approved'}});
+
+User.belongsToMany(Course, {through: UserCourses});
+Course.belongsToMany(User, {through: UserCourses});
 
 Course.hasMany(Assignment, {foreignKey: 'courseId'});
 Assignment.belongsTo(Course, {foreignKey: 'courseId'});
@@ -26,4 +29,4 @@ Announcement.belongsTo(Course, {foreignKey: 'courseId'});
 User.hasMany(Course, {foreignKey: 'lecturerId', as: 'coursesTaught'});
 Course.belongsTo(User, {foreignKey: 'lecturerId', as: 'lecturer'});
 
-module.exports = {sequelize, User, Course, Assignment, Submission, Announcement};
+module.exports = {sequelize, User, Course, Assignment, Submission, Announcement, UserCourses};

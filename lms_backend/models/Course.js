@@ -11,6 +11,10 @@ const Course = sequelize.define('Course', {
         type: DataTypes.TEXT, allowNull:false},
     lecturerId: {
         type: DataTypes.INTEGER, allowNull:true},
+    capacity: {
+        type: DataTypes.INTEGER, allowNull:true, validate: {min: 1} },
+    requiresApproval: {
+        type: DataTypes.BOOLEAN, allowNull:false, defaultValue: false},
     documentPath: {
         type: DataTypes.STRING, allowNull:true
     }
