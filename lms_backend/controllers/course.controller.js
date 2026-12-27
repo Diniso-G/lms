@@ -78,8 +78,8 @@ exports.enrolCourse = async (req, res) => {
         const user = await User.findByPk(userId);
         if (!user) return res.status(404).json({ error: 'User not found'});
 
-        await course.addUser(user);
-        res.status(200).json({message: ` User enrolled in course: ${course.title}`});
+        //await course.addUser(user);
+        //res.status(200).json({message: ` User enrolled in course: ${course.title}`});
     
         if (await course.hasUser(req.user.id)) return res.status(400).json({message: 'Already enrolled or waiting for approval'});
 
@@ -88,9 +88,12 @@ exports.enrolCourse = async (req, res) => {
             if (taken >= course.capacity) return res.status(400).json({message: 'This course is full'});
         }
 
-        const status = course.requiresApproval ? 'pending': 'approved';
-        await course.addUser(req.user.id, {through: {status} });
-        res.status(201).json({message: status === 'pending' ? 'Request sent. Waiting for the lecturer to approve.' : 'Enrolled successfully'});
+        const status = course.requiresApproval ? 'pending' : 'approved';
+        //await course.addUser(req.user.id, {through: {status} });
+        await course.addUser(user, {through: {status} });
+        res.status(201).json({
+            status, 
+            message: status === 'pending' ? 'Request sent. Waiting for the lecturer to approve.' : 'Enrolled successfully'});
     } catch (err){
         console.error('Error! Enrolling in course', err);
         res.status(500).json({message: 'Server error'});
@@ -103,8 +106,11 @@ const canManage = (req, course) => req.user.role === 'admin' || course.lecturerI
 exports.getPendingRequests = async (req, res) => {
     const course = await Course.findByPk(req.params.id);
     if (!course) return res.status(404).json({message: 'Course not found'});
-    if (!canManage(req, course)) return res(403).json({message: 'Access denied'});
-    const users = await course.getUsers({attributes: ['id', 'name', 'email'], through: {where: {status: 'pending'}}, joinTableAttributes: []});
+    if (!canManage(req, course)) return res.status(403).json({message: 'Access denied'});
+    const users = await course.getUsers({
+        attributes: ['id', 'name', 'email'], 
+        through: {where: {status: 'pending' } }, 
+        joinTableAttributes: []});
     res.json(users);
 };
 
@@ -112,16 +118,21 @@ exports.decideEnrollment = async (req, res) => {
     const {id, userId} = req.params;
     const course = await Course.findByPk(id);
     if (!course) return res.status(404).json({message: 'Course not found'});
-    if (!canManage(req, course)) return res(403).json({message: 'Access denied'});
+    if (!canManage(req, course)) return res.status(403).json({message: 'Access denied'});
     const where = {CourseId: id, UserId: userId, status: 'pending' };
+
+    const requests = await UserCourses.findOne({ where });
+    if (!requests) {
+        return req.status(404).json({message: 'Pending enrolment request not found'});
+    }
     if (req.body.approve) {
         if (course.capacity) {
             const taken = await UserCourses.count({where: {CourseId: id, status: 'approved'}});
-            if (taken >= course.capacity) return res.status(409).json({message: 'This course is full'})
+            if (taken >= course.capacity) return res.status(409).json({message: 'This course is full'});
         }
-        await UserCourses.update({status: 'approved'}, {where});
+        await UserCourses.update({status: 'approved'}, {where });
     } else {
-        await UserCourses.destroy({where});
+        await UserCourses.destroy({where });
     }
     res.json({message: req.body.approve ? 'Approved': 'Rejected'});
 };
@@ -136,6 +147,9 @@ exports.unenrolCourse = async (req, res) => {
 
         const user = await User.findByPk(userId);
         if (!user) return res.status(404).json({ error: 'User not found'});
+
+        const enrolled = await course.hasUser(userId);
+        if (!enrolled) return res.status(400).json({ message: 'You are not enrolled in this course'});
 
         await course.removeUser(user);
         res.status(200).json({message: ` Unenroll from course: ${course.title}`});
@@ -190,7 +204,7 @@ exports.getEnrolledStudents = async (req, res) => {
     try{
         const courseId = req.params.id;
 
-        const course = await Course.findByPk(courseId, {include: {model: User, attributes: ['id', 'name', 'email'], through: { attributes: []}}
+        const course = await Course.findByPk(courseId, {include: {model: User, attributes: ['id', 'name', 'email'], through: { attributes: [], where: {status: 'approved'}}}
         });
         if (!course) return res.status(404).json({ error: 'Course not found'});
 
@@ -209,7 +223,7 @@ exports.getMyCourses = async (req, res) => {
         const user = await User.findByPk(userId, {
             include: {
                 model: Course, attributes: ['id', 'title', 'description', 'documentPath', 'capacity'],
-                through: { attributes: [] },
+                through: { attributes: [], where: {status: 'approved' } },
                 include: [{model: User, as: 'lecturer', attributes: ['id', 'name']}]
             }
         });

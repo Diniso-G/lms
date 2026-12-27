@@ -95,7 +95,7 @@ exports.getStats = async (req, res) => {
         const totalCourses = await Course.count();
         const totalSubmissions = await Submission.count();
 
-        const courses = await Course.findAll({include: {model: User, through: { attributes: []}}});
+        const courses = await Course.findAll({include: {model: User, through: { attributes: [], where: { status: 'approved'}}}});
         const totalEnrollments = courses.reduce((sum, c) => sum + c.Users.length, 0);
 
         res.status(200).json({totalUsers, totalStudents, totalLecturers, totalAdmins, totalCourses, totalEnrollments, totalSubmissions});

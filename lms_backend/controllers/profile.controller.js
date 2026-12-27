@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcryptjs');
 
-const {ValidationError} = require('sequelize');
+const {ValidationError, where} = require('sequelize');
 const { User, Course } = require('../models');
 const { error } = require('console');
 
@@ -16,7 +16,7 @@ const pick = (obj, fields) => {
 };
 
 const getCoursesFor = async (user) => {
-    if (user.role === 'student') return user.getCourses({ joinTableAttributes: [] });
+    if (user.role === 'student') return user.getCourses({ joinTableAttributes: [], through: {where: {status: 'approved' } } });
     if (user.role === 'lecturer') return Course.findAll({ where: { lecturerId: user.id} });
     return [];
 };
