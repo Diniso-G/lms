@@ -116,9 +116,9 @@ function CourseDetailLecturer(){
             return;
         }
         try {
-            const res = await axios.post(
+            const res = await axios.put(
                 `http://localhost:5000/api/courses/${courseId}`, 
-                { title: input.title, description: input.description }, 
+                { title: input.title, description: input.description, capacity: input.capacity }, 
                 {headers: {Authorization: `Bearer ${token}`} }
             );
     
@@ -221,7 +221,7 @@ function CourseDetailLecturer(){
                         <textarea value={editInputs[course.id]?.description || ''} onChange={e => handleEditInputChange(course.id, 'description', e.target.value)} />
                         <label>Course Description</label>
                     </div>
-                    <div className="input-group">
+                    <div>
                         <label>Capacity (levae empty for no limit)
                             <input type="number" min='1' value={capacity} onChange={e => setCapacity(e.target.value)} />
                         </label> 

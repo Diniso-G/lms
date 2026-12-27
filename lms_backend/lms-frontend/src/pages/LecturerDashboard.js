@@ -385,7 +385,7 @@ return (
             </div>
 
             <br />
-            <div className="input-group">
+            <div>
                 <label>Capacity (levae empty for no limit)
                     <input type="number" min='1' value={capacity} onChange={e => setCapacity(e.target.value)} />
                 </label> 

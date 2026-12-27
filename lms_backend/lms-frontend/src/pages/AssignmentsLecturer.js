@@ -80,7 +80,8 @@ const createAssignment = async (courseId) => {
     }
     try {
         const res = await axios.post(`http://localhost:5000/api/assignments/course/${courseId}`, 
-            { title: ttl, description: desc, dueDate: due}, {headers: {Authorization: `Bearer ${token}`}}
+            { title: ttl, description: desc, dueDate: due ? new Date(due).toISOString() : null, allowLate}, 
+            {headers: {Authorization: `Bearer ${token}`}}
         );
         setAssignmentsByCourse(prev => ({
             ...prev, [courseId]: [...(prev[courseId] || []), res.data.assignment]
@@ -194,7 +195,6 @@ return (
                                         <div className="assignment-column">
                                             <strong>Due Date</strong>
                                             <span>{new Date(assignment.dueDate).toLocaleDateString()}</span>
-                                                dueDate: assignmentDueDate ? new Date(dueDate).toISOString() : null, allowLate
                                         </div>
                                         <div>
                                             <div className="assignment-column assignment-actions">
