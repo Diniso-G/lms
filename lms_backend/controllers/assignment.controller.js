@@ -1,6 +1,8 @@
 const fs = require('fs');
 const {User, Course, Assignment, Submission, UserCourses} = require('../models');
 
+const {notifyUsers} = require('./notification.controller');
+
 const discardUpload = (req) => { if (req.file) fs.unlink(req.file.path, () => {}); };
 exports.createAssignment = async (req, res) => {
     try {

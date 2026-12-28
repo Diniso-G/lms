@@ -20,8 +20,11 @@ function CourseDetailLecturer(){
     const [showStudents, setShowStudents] = useState({});
     const [studentsByCourse, setStudentsByCourse] = useState({});
     
-    const [capacity, setCapacity] = useState('');
+    //const [capacity, setCapacity] = useState('');
     const [requests, setRequests] = useState([]);
+
+    
+    //const [requiresApproval, setRequireApproval] = useState(false);
         
     useEffect(() => {
     axios.get(`http://localhost:5000/api/courses/${id}`, {
@@ -50,11 +53,11 @@ function CourseDetailLecturer(){
     }, [id, token]);
 
     const decide = (userId, approve) => {
-    axios.get(`http://localhost:5000/api/courses/${id}/requests/${userId}`, {
+    axios.put(`http://localhost:5000/api/courses/${id}/requests/${userId}`, {approve}, {
         headers: {Authorization: `Bearer ${token}`}
         })
         .then(() =>
-            setRequests(requests.filter(r => r.id !== userId)))
+            setRequests(prev => prev.filter(r => r.id !== userId)))
         .catch(err => {
             alert(err.response?.data?.message || 'Failed')
         });
@@ -99,7 +102,7 @@ function CourseDetailLecturer(){
         const willShow = !showEditForm[courseId];
         setShowEditForm(prev => ({ ...prev, [courseId]: willShow}));
         if (willShow && !editInputs[courseId]) {
-            setEditInputs(prev => ({ ...prev, [courseId]: {title: course.title, description: course.description }}));
+            setEditInputs(prev => ({ ...prev, [courseId]: {title: course.title, description: course.description, capacity: course.capacity ?? '', requiresApproval: !!course.requiresApproval }}));
         }
     };
 
@@ -118,7 +121,7 @@ function CourseDetailLecturer(){
         try {
             const res = await axios.put(
                 `http://localhost:5000/api/courses/${courseId}`, 
-                { title: input.title, description: input.description, capacity: input.capacity }, 
+                { title: input.title, description: input.description, capacity: input.capacity, requiresApproval: input.requiresApproval }, 
                 {headers: {Authorization: `Bearer ${token}`} }
             );
     
@@ -223,9 +226,21 @@ function CourseDetailLecturer(){
                     </div>
                     <div>
                         <label>Capacity (levae empty for no limit)
-                            <input type="number" min='1' value={capacity} onChange={e => setCapacity(e.target.value)} />
+                            <input 
+                            type="number" min='1' 
+                            value={editInputs[course.id]?.capacity ?? ''} 
+                            onChange={e => handleEditInputChange(course.id, 'capacity', e.target.value)} />
                         </label> 
                     </div>
+                    <div>
+                         <label>
+                            <input 
+                            type="checkbox" 
+                            checked={!!editInputs[course.id]?.requiresApproval} 
+                            onChange={(e) =>handleEditInputChange(course.id, 'requiresApproval', e.target.checked)} /> {' '} Students need my approval to join
+                        </label> 
+                    </div>
+
                     <button className="btn btn-enroll" onClick={() => saveCourseEdit(course.id)}>
                         Save Changes
                     </button>

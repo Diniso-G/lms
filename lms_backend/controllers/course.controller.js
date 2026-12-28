@@ -1,17 +1,24 @@
 const { where, json } = require('sequelize');
 const {Course, User, UserCourses} = require('../models');
 
+const {notifyUsers} = require('./notification.controller');
+
 //CREATE COURSE
 exports.createCourse = async (req, res) => {
     try{
-        const { title, description, capacity} = req.body;
+        const { title, description, capacity, requiresApproval} = req.body;
         if (!title || !description){
             return res.status(400).json({message: 'Title and description are required'});
         }
         const cap = capacity === '' || capacity == null ? null : Number(capacity);
         if (cap !== null && (!Number.isInteger(cap) || cap < 1))
-            return res.status(400).json({message: 'Capacity must ne a whole number of 1 or more'});
-        const course = await Course.create({ title, description, lecturerId: req.user.id});
+            return res.status(400).json({message: 'Capacity must be a whole number of 1 or more'});
+        const course = await Course.create({ 
+            title, 
+            description, 
+            lecturerId: req.user.id, 
+            capacity: cap,
+            requiresApproval: requiresApproval === true || requiresApproval === 'true'});
         res.status(201).json({message: 'Course Created', course});
     
     } catch (err){
@@ -82,7 +89,7 @@ exports.enrolCourse = async (req, res) => {
         //await course.addUser(user);
         //res.status(200).json({message: ` User enrolled in course: ${course.title}`});
     
-        if (await course.hasUser(req.user.id)) return res.status(400).json({message: 'Already enrolled or waiting for approval'});
+        if (await course.hasUser(user)) return res.status(400).json({message: 'Already enrolled or waiting for approval'});
 
         if (course.capacity) {
             const taken = await UserCourses.count({where: {CourseId: course.id, status: 'approved'}});
@@ -91,13 +98,22 @@ exports.enrolCourse = async (req, res) => {
 
         const status = course.requiresApproval ? 'pending' : 'approved';
         //await course.addUser(req.user.id, {through: {status} });
+        console.log('requiresApproval =', course.requiresApproval, '-> status =', status);
         await course.addUser(user, {through: {status} });
+        if (status === 'pending' && course.lecturerId) {
+            await notifyUsers([course.lecturerId], {
+                type: 'enrollment',
+                message: `${user.name} asked to join ${course.title}`,
+                link: `/lecturer/course/${course.id}`
+            });
+        }
+
         res.status(201).json({
             status, 
             message: status === 'pending' ? 'Request sent. Waiting for the lecturer to approve.' : 'Enrolled successfully'});
     
-        const student = await User.findByPk( req.user.id, {attributes: ['name'] });
-        await notifyUsers([course.lecturerId], {type: 'enrollment', message: `${student.name} asked to join ${course.title}`, link: `/lecturer/course/${course.id}`});
+        //const student = await User.findByPk( req.user.id, {attributes: ['name'] });
+        //await notifyUsers([course.lecturerId], {type: 'enrollment', message: `${student.name} asked to join ${course.title}`, link: `/lecturer/course/${course.id}`});
 
     } catch (err){
         console.error('Error! Enrolling in course', err);
@@ -120,32 +136,43 @@ exports.getPendingRequests = async (req, res) => {
 };
 
 exports.decideEnrollment = async (req, res) => {
-    const {id, userId} = req.params;
-    const course = await Course.findByPk(id);
-    if (!course) return res.status(404).json({message: 'Course not found'});
-    if (!canManage(req, course)) return res.status(403).json({message: 'Access denied'});
-    const where = {CourseId: id, UserId: userId, status: 'pending' };
+    console.log('decideEnrollment called', req.params, req.body);
+    try{
+        const {id, userId} = req.params;
+        const course = await Course.findByPk(id);
+        if (!course) return res.status(404).json({message: 'Course not found'});
+        if (!canManage(req, course)) return res.status(403).json({message: 'Access denied'});
+        const where = {CourseId: id, UserId: userId, status: 'pending' };
 
-    const requests = await UserCourses.findOne({ where });
-    if (!requests) {
-        return req.status(404).json({message: 'Pending enrolment request not found'});
-    }
-    if (req.body.approve) {
-        if (course.capacity) {
-            const taken = await UserCourses.count({where: {CourseId: id, status: 'approved'}});
-            if (taken >= course.capacity) return res.status(409).json({message: 'This course is full'});
+        const approve = req.body.approve === true || req.body.approve === 'true';
+
+        if (approve) {
+            if (course.capacity) {
+                const taken = await UserCourses.count({where: {CourseId: id, status: 'approved'}});
+                if (taken >= course.capacity) return res.status(409).json({message: 'This course is full'});
+            }
+            const [changed] = await UserCourses.update({status: 'approved'}, {where });
+        
+            if (!changed) return res.status(404).json({message: 'No pending request found this student'});
+            
+        } else {
+            const removed = await UserCourses.destroy({where });
+            if (!removed) return res.status(404).json({message: 'No pending request found for this student'})
+
         }
-        await UserCourses.update({status: 'approved'}, {where });
-    
-        await notifyUsers([Number(userId)], 
-        {type: 'enrollment', 
-            message: req.body.approve ? `Your request to join ${course.title} was approved` : `Your request to join ${course.title} declined`, link: req.body.approve ? `/student/course/${course.id}` : null });
+        await notifyUsers([Number(userId)], {
+            type: 'enrollment', 
+            message: approve 
+                ? `Your request to join ${course.title} was approved` 
+                : `Your request to join ${course.title} was declined`, 
+            link: approve ? `/student/course/${course.id}` : null 
+        });
 
-    } else {
-        await UserCourses.destroy({where });
-
+        res.json({message: approve ? 'Approved': 'Rejected'});
+    }catch (e) {
+        console.error('decideEnrollment:', e);
+        res.status(500).json({message: 'Server error'});
     }
-    res.json({message: req.body.approve ? 'Approved': 'Rejected'});
 };
 
 exports.unenrolCourse = async (req, res) => {
@@ -174,7 +201,7 @@ exports.unenrolCourse = async (req, res) => {
 exports.updateCourse = async (req, res) => {
     try{
         const courseId = req.params.id;
-        const { title, description, capacity} = req.body;
+        const { title, description, capacity, requiresApproval} = req.body;
         const cap = capacity === '' || capacity == null ? null : Number(capacity);
         if (cap !== null && (!Number.isInteger(cap) || cap < 1))
             return res.status(400).json({message: 'Capacity must ne a whole number of 1 or more'});
@@ -184,8 +211,16 @@ exports.updateCourse = async (req, res) => {
 
         if (course.lecturerId !== req.user.id) return res.status(403).json({ message: 'Not authorised for this course'});
 
+        if (capacity !== undefined && cap !== null) {
+            const taken = await UserCourses.count({where: {CourseId: course.id, status: 'approved'}});
+            if (cap < taken)
+                return res.status(400).json({message: `${taken} students are already enrolled, so capacityy can't be lower than that`});
+        }
         if (title) course.title = title;
         if (description) course.description = description;
+        
+        if (capacity !== undefined) course.capacity = cap;
+        if (requiresApproval !== undefined) course.requiresApproval = requiresApproval === true || requiresApproval === 'true';
         await course.save();
         res.status(200).json({message: 'Course updated', course});
     } catch (err){

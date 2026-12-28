@@ -12,9 +12,9 @@ function DashboardPg(){
     const [loading, setLoading] = useState(true);
     const [enrolledCourses, setEnrolledCourses] = useState([]);
     const [showDescription, setShowDescription] = useState({});
-/*
-    const [assignmentsByCourse, setAssignmentsByCourse] = useState({});
-    const [showAssignments, setShowAssignments] = useState({});
+
+    const [pendingIds, setPendingIds] = useState([]);
+/*    const [showAssignments, setShowAssignments] = useState({});
     const [selectedFiles, setSelectedFiles] = useState({});
     const [mySubmission, setMySubmission] = useState({});
     */
@@ -46,16 +46,17 @@ useEffect(() => {
 
 const enrollCourse = async (courseId) => {
     try{
-        await axios.post(`http://localhost:5000/api/courses/${courseId}/enrol`, {}, {
+        const res = await axios.post(`http://localhost:5000/api/courses/${courseId}/enrol`, {}, {
             headers: {Authorization: `Bearer ${token}`}
         })
-        alert("Successfully enrolled");
-        const res = await axios.get('http://localhost:5000/api/courses/enrolled/my', {
+        alert(res.data?.message || "Successfully enrolled");
+        if (res.data?.status === 'pending') setPendingIds(prev => [ ...prev, courseId]);
+        const mine = await axios.get('http://localhost:5000/api/courses/enrolled/my', {
             headers: {Authorization: `Bearer ${token}`}
         });
         //const course = courses.find(c=> c.id === courseId);
         //setEnrolledCourses(prev => [ ...prev, course]);
-        setEnrolledCourses(res.data);
+        setEnrolledCourses(mine.data);
     } catch(err) {
         alert(err.response?.data?.message || "Enrollment failed");
         console.error(err);
@@ -235,9 +236,9 @@ return (
                     </div>
                     <div className="course-right">
                         <button className="btn-enroll"
-                            disabled ={isEnrolled(course.id)}
+                            disabled ={isEnrolled(course.id) || pendingIds.includes(course.id)}
                             onClick={() => enrollCourse(course.id)}>
-                            {isEnrolled(course.id) ? "Enrolled" : "Enroll"}
+                            {isEnrolled(course.id) ? "Enrolled" : pendingIds.includes(course.id) ? "Request pending" : "Enroll"}
                         </button>
                         <button className="btn-desc" onClick={() => toggleDescription(course.id)}>
                             {showDescription[course.id] ? "Hide Description" : "Show Description"}

@@ -15,6 +15,9 @@ const Assignment = sequelize.define('Assignment', {
         type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true},
     courseId: {
         type: DataTypes.INTEGER, allowNull:false
+    },
+    reminderSent: {
+        type: DataTypes.BOOLEAN, allowNull:false, defaultValue: false
     }
 });
 

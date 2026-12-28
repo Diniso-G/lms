@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import {BrowserRouter as Router, Routes, Route, NavLink} from 'react-router-dom';
+import {BrowserRouter as Router, Routes, Route, NavLink, useLocation} from 'react-router-dom';
 import RegistrationForm from './pages/RegistrationForm';
 import LoginForm from './pages/LoginForm';
 import DashboardPg from './pages/DashboardPg';
@@ -18,7 +18,10 @@ import ProfilePage from './pages/ProfilePage.js';
 import UserProfile from './pages/UserProfile.js';
 import AdminEditUser from './pages/AdminEditUser.js';
 
+import Notification from './pages/Notification.js';
+
 import './styles/app.css';
+import axios from 'axios';
 
 function WelcomePage(){
   return (
@@ -36,6 +39,29 @@ function WelcomePage(){
       </div>
     </div>
   )
+}
+function NotificationBell() {
+  const [count, setCount] = useState(0);
+  const location = useLocation();
+
+  useEffect(() => {
+    const load = () => {
+      const token = localStorage.getItem('token');
+      if (!token) return;
+      axios.get('http://localhost:5000/api/notifications/unread-count', {
+        headers: {Authorization: `Bearer ${token}`}
+      }).then(res => setCount(res.data.count)).catch(() => {});
+    };
+    load();
+    const timer = setInterval(load, 30000);
+    return () => clearInterval(timer);
+  }, [location.pathname]);
+
+  return (
+    <NavLink to='/notifications' className={({isActive}) => isActive ? 'active' : ''}>
+      🔔{count > 0 && <span className='notif-badge'>{count > 99 ? '99+' : count}</span>}
+    </NavLink>
+  );
 }
 
 function Navbar(){
@@ -61,7 +87,10 @@ function Navbar(){
       */}
       <NavLink to={dashboardPath} className={({isActive}) => isActive ? 'active' : ''}>Dashboard</NavLink>
       {role && (
-        <NavLink to='/profile' className={({isActive}) => isActive ? 'active' : ''}>Profile</NavLink>
+        <>
+          <NavLink to='/profile' className={({isActive}) => isActive ? 'active' : ''}>Profile</NavLink>
+          <NotificationBell />
+        </>
       )}
     </nav>
   );
@@ -119,6 +148,8 @@ function App(){
           <Route path='/profile' element={<ProfilePage/>}/>
           <Route path='/profile/:id' element={<UserProfile/>}/>
           <Route path='/admin/users/:id/edit' element={<AdminEditUser/>}/>
+
+          <Route path='/notifications' element={<Notification/>}/>
         </Routes>
       </div>
       <FootBar />

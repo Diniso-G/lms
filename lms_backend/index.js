@@ -60,6 +60,32 @@ sequelize.authenticate()
 .catch(err => console.log('DB error:', err));
 
 
+const {Op} = require('sequelize');
+const {Assignment, Course, Submission} = require('./models');
+const {notifyUser} = require('./controllers/notification.controller');
+const { type } = require('os');
 
+setInterval(async () => {
+    try {
+        const now = new Date();
+        const in24h = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+        const due = await Assignment.findAll({where: { reminderSent: false, dueDate: { [Op.between]: [now, in24h] }}});
+        for (const a of due) {
+            const course = await Course.findByPk(a.courseId);
+            if (!course) continue;
+            const students = await course.getUsers({
+                attributes: ['id'], through: {where: {status: 'approved'}}, joinTableAttributes: []
+            });
+            const submitted = await Submission.findAll({where: {assignmentId: a.id}, attributes: ['studentId'] });
+            const done = new Set(submitted.map((s) => s.studentId));
+            await notifyUser(students.map((s) => s.id).filter((id) => !done.has(id)), {
+                type: 'deadline', message: `"${a.title}" in${course.title} is due ${new Date(a.dueDate).toLocaleString()}`, link: `/student/course/${course.id}/assignments`
+            });
+            await a.update({reminderSent: true});
+        }
+    } catch (e) {
+        console.error("Reminder job failed: ", e);
+    }
+}, 15 * 60 * 1000);
 
 

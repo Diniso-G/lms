@@ -15,9 +15,9 @@ function LecturerDashboard(){
 
     const [showForm, setShowForm] = useState(false);
     const [capacity, setCapacity] = useState('');
-    /*
-    const [selectedFiles, setSelectedFiles] = useState({});
-
+    
+    const [requiresApproval, setRequireApproval] = useState(false);
+/*
     const [assignmentsByCourse, setAssignmentsByCourse] = useState({});
     const [showAssignments, setShowAssignments] = useState({});
     const [showAssignmentForm, setShowAssignmentForm] = useState({});
@@ -387,7 +387,20 @@ return (
             <br />
             <div>
                 <label>Capacity (levae empty for no limit)
-                    <input type="number" min='1' value={capacity} onChange={e => setCapacity(e.target.value)} />
+                    <input 
+                        type="number" min='1' 
+                        value={capacity} 
+                        onChange={e => setCapacity(e.target.value)} />
+
+                </label> 
+            </div>
+
+            <div>
+                <label>
+                    <input 
+                        type="checkbox" 
+                        checked={requiresApproval} 
+                        onChange={(e) => setRequireApproval(e.target.checked)} /> {' '} Students need my approval to join
                 </label> 
             </div>
 
