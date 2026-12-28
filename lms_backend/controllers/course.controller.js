@@ -13,6 +13,7 @@ exports.createCourse = async (req, res) => {
             return res.status(400).json({message: 'Capacity must ne a whole number of 1 or more'});
         const course = await Course.create({ title, description, lecturerId: req.user.id});
         res.status(201).json({message: 'Course Created', course});
+    
     } catch (err){
         console.error('Error! Creation error:', err);
         res.status(500).json({message: 'Server error'});
@@ -94,6 +95,10 @@ exports.enrolCourse = async (req, res) => {
         res.status(201).json({
             status, 
             message: status === 'pending' ? 'Request sent. Waiting for the lecturer to approve.' : 'Enrolled successfully'});
+    
+        const student = await User.findByPk( req.user.id, {attributes: ['name'] });
+        await notifyUsers([course.lecturerId], {type: 'enrollment', message: `${student.name} asked to join ${course.title}`, link: `/lecturer/course/${course.id}`});
+
     } catch (err){
         console.error('Error! Enrolling in course', err);
         res.status(500).json({message: 'Server error'});
@@ -131,8 +136,14 @@ exports.decideEnrollment = async (req, res) => {
             if (taken >= course.capacity) return res.status(409).json({message: 'This course is full'});
         }
         await UserCourses.update({status: 'approved'}, {where });
+    
+        await notifyUsers([Number(userId)], 
+        {type: 'enrollment', 
+            message: req.body.approve ? `Your request to join ${course.title} was approved` : `Your request to join ${course.title} declined`, link: req.body.approve ? `/student/course/${course.id}` : null });
+
     } else {
         await UserCourses.destroy({where });
+
     }
     res.json({message: req.body.approve ? 'Approved': 'Rejected'});
 };

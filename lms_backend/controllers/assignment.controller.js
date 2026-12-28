@@ -25,6 +25,9 @@ exports.createAssignment = async (req, res) => {
         }
         const assignment = await Assignment.create({title, description, dueDate, courseId, allowLate: allowLate !== false && allowLate !== 'false' });
         res.status(201).json({message: 'Assignment creared', assignment});
+    
+        const students = await course.getUsers({attributes: ['id'], through: {where: {status: 'approved' } }, joinTableAttributes: [] });
+        await notifyUsers(students.map((s) => s.id), {type: 'assignment', message: `New assignment "${assignment.title}" in ${course.title}` + (assignment.dueDate ? ` (due ${new Date(assignment.dueDate).toLocaleDateString()})` : ''), link: `/student/course/${course.id}/assignments`});
     } catch (err){
         console.error('Error fetching error', err);
         res.status(500).json({message: 'Server error'});

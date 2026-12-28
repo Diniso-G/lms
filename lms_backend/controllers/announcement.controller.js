@@ -1,4 +1,5 @@
 const {Course, Announcement, User} = require('../models');
+const {notifyUsers} = require('./notification.controller');
 
 exports.createAnnouncement = async (req, res) => {
     try{
@@ -14,6 +15,9 @@ exports.createAnnouncement = async (req, res) => {
 
         const announcement = await Announcement.create({ content, courseId});
         res.status(201).json({message: 'Announcement posted', announcement});
+    
+        const students = await course.getUsers({attributes: ['id'], through: {where: {status: 'approved' } }, joinTableAttributes: [] });
+        await notifyUsers(students.map((s) => s.id), {type: 'announcement', message: `New announcement in ${course.title}`, link: `/student/course/${course.id}/announcements`});
     } catch (err){
         console.error('Error! Announcement creation error', err);
         res.status(500).json({message: 'Server error'});

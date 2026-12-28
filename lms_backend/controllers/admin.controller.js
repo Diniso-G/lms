@@ -2,6 +2,7 @@ const { isPrimitive } = require('sequelize/lib/utils');
 const {User, Course, Submission} = require('../models');
 
 const {Op, ValidationError} = require('sequelize');
+const { notifyUsers } = require('./notification.controller');
 
 exports.getAllUsers = async (req, res) => {
     try {
@@ -65,6 +66,10 @@ exports.assignLecturer = async (req, res) => {
             course.lecturerId = null;
             await course.save();
             res.status(200).json({message: 'Lecturer unassigned', course});
+        
+            await notifyUsers([Number(lecturerId)], {
+                type: 'course', message: `You were assigned to teach ${course.title}`, link: `/lecturer/course/${course.id}`
+            });
         }
 
         const lecturer = await User.findByPk(lecturerId);

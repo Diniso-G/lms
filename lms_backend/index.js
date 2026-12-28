@@ -12,6 +12,9 @@ const adminRoutes = require('./routes/admin.routes');
 const assignmentRoutes = require('./routes/assignment.routes');
 const announcementRoutes = require('./routes/announcement.routes');
 
+
+const notr = require('./routes/notification.routes');
+
 const path = require('path');
 
 const app = express();
@@ -27,6 +30,8 @@ app.use('/uploads', express.static('uploads'));
 
 app.use('/api/assignments', assignmentRoutes);
 app.use('/api/announcements', announcementRoutes);
+
+app.use('/api/notifications', notr);
 
 app.get('/', (req, res) => {
     res.send('LMS API running');
