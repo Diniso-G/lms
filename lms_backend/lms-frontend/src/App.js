@@ -19,6 +19,8 @@ import UserProfile from './pages/UserProfile.js';
 import AdminEditUser from './pages/AdminEditUser.js';
 
 import Notification from './pages/Notification.js';
+import ForgotPassword from './pages/ForgotPassword.js';
+import ResetPassword from './pages/ResetPassword.js';
 
 import './styles/app.css';
 import axios from 'axios';
@@ -150,6 +152,8 @@ function App(){
           <Route path='/admin/users/:id/edit' element={<AdminEditUser/>}/>
 
           <Route path='/notifications' element={<Notification/>}/>
+          <Route path='/forgot-password' element={<ForgotPassword/>}/>
+          <Route path='/reset-password/:token' element={<ResetPassword/>}/>
         </Routes>
       </div>
       <FootBar />

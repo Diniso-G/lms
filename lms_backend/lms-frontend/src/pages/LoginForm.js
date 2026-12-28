@@ -1,6 +1,6 @@
 import React, { useState} from "react";
 import axios from 'axios';
-import {useNavigate} from 'react-router-dom';
+import {Link, useNavigate} from 'react-router-dom';
 
 import '../styles/app.css';
 
@@ -44,6 +44,7 @@ function LoginForm(){
                 <input name="password" placeholder="Password" type="password" onChange={handleChange} value={form.password}/>
             </div>            
             <button type="submit">Login</button>
+            <p><Link to='/forgot-password'>Forgot password?</Link></p>
             <p>{message}</p>
         </form>
         </div>
