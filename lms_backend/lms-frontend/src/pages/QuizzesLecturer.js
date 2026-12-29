@@ -1,0 +1,97 @@
+import React, {useEffect, useState} from "react";
+import { useParams, Link} from "react-router-dom";
+import axios from 'axios';
+import '../styles/app.css';
+
+function QuizzesLecturer(){
+    const {id} = useParams();
+    const token = localStorage.getItem('token');
+
+    const [quizzes, setQuizzes] = useState([]);
+
+    const [loading, setLoading] = useState(true);
+    const [message, setMassage] = useState('');
+    //const [announcementInputs, setAnnouncementInputs] = useState({});
+    
+
+    useEffect(() => {
+    axios.get(`http://localhost:5000/api/quizzes/course/${id}/manage`, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
+    .then(res => {
+        setQuizzes(res.data)
+    })
+    .catch(err => {
+        setMassage(err.response?.data?.message || 'Could not load quizzes');
+    })
+    .finally(() => {
+        setLoading(false)
+    });
+}, [id]);
+
+const togglePublish = (quiz) => {
+    axios.get(`http://localhost:5000/api/quizzes/${quiz.id}/publish`, {publish: !quiz.isPublish }, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
+    .then(res => {
+        setQuizzes(quizzes.map((q) => (q.id === quiz.id ? { ...q, isPublished: !q.isPublished} : q)))
+    })
+    .catch(err => {
+        alert(err.response?.data?.message || 'Failed')
+    });
+};
+
+const remove = (quiz) => {
+    const warn = quiz.attemptCount > 0 ? `This quiz has ${quiz.attemptCount} student attempt(s). Deleting it will delete them all.` : '';
+    if (!window.confirm(`${warn}Delete "${quiz.title}"?`)) return;
+    axios.delete(`http://localhost:5000/api/quizzes/${quiz.id}`, {
+        headers: {Authorization: `Bearer ${token}`}
+    })
+    .then(() => {
+        setQuizzes(quizzes.filter((q) => (q.id === quiz.id)))
+    })
+    .catch(err => {
+        alert(err.response?.data?.message || 'Failed to delete')
+    });
+};
+
+const fmt = (d) => (d ? new Date(d).toLocaleString() : '-');
+
+if (loading) return <p> Loading...</p>;
+
+return (
+        <div className="dashboard page-enter">
+            <Link className="back-link" to={`/lecturer/course/${id}`}>&larr; Back to Course</Link>
+            <h1> Quizzes </h1>
+            {message && <p>{message}</p>}
+
+            <Link className="btn btn-primary" to={`/lecturer/course/${id}/quizzes/new`}>Create quiz</Link>
+
+            {quizzes.length === 0 ? <p>No announcements yet</p> : (
+                <ul className="announcement-list">
+                    {quizzes.map((q) => (
+                        <li key={q.id} className="announcement-item">
+                            <div className="assignment-details">
+                                <strong>{q.title}</strong>{q.isPublished ? '(Published)' : '(Draft)'}<br />
+                                <small>
+                                    {q.questionCount} question(s) - {q.attemptCount} attempt(s)
+                                    {q.timeLimitMinutes ? ` - ${q.timeLimitMinutes} min` : ' - no time limit'}
+                                    - up to {q.maxAttempts} attempt(s) each
+                                </small> <br />
+                                <small>Opens: {fmt(q.opensAt)} - Closes: {fmt(q.closeAt)}</small>
+                            </div>
+                            <div className="assignment-details">
+                                <Link className="btn btn-desc" to={`/lecturer/quizzes/${q.id}/edit`}>Edit</Link>
+                                <button className="btn btn-promote" onClick={() => togglePublish(q)}>
+                                    {q.isPublished ? 'Unpublish' : 'Publish'}
+                                </button>
+                                <button className="btn btn-delete" onClick={() => remove(q)}>Delete</button>
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+}
+export default QuizzesLecturer;

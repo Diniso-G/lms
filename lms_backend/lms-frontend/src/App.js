@@ -21,6 +21,9 @@ import AdminEditUser from './pages/AdminEditUser.js';
 import Notification from './pages/Notification.js';
 import ForgotPassword from './pages/ForgotPassword.js';
 import ResetPassword from './pages/ResetPassword.js';
+import QuizzesLecturer from './pages/QuizzesLecturer.js';
+import QuizEditor from './pages/QuizEditor.js';
+
 
 import './styles/app.css';
 import axios from 'axios';
@@ -154,6 +157,11 @@ function App(){
           <Route path='/notifications' element={<Notification/>}/>
           <Route path='/forgot-password' element={<ForgotPassword/>}/>
           <Route path='/reset-password/:token' element={<ResetPassword/>}/>
+
+          <Route path='/lecturer/course/:id/quizzes' element={<QuizzesLecturer/>}/>
+          <Route path='/lecturer/course/:id/quizzes/new' element={<QuizEditor/>}/>
+          <Route path='/lecturer/quizzes/:quizId/edit' element={<QuizEditor/>}/>
+
         </Routes>
       </div>
       <FootBar />

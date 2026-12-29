@@ -14,6 +14,7 @@ const announcementRoutes = require('./routes/announcement.routes');
 
 
 const notr = require('./routes/notification.routes');
+const qiz = require('./routes/quiz.routes');
 
 const path = require('path');
 
@@ -21,7 +22,8 @@ const app = express();
 console.log('Starting LMS Server');
 
 app.use(cors());
-app.use(express.json());
+//app.use(express.json()); 
+app.use(express.json({limit: '1mb'}));  
 
 app.use('/api/auth', authRoutes);
 app.use('/api/courses', courseRoutes);
@@ -32,6 +34,7 @@ app.use('/api/assignments', assignmentRoutes);
 app.use('/api/announcements', announcementRoutes);
 
 app.use('/api/notifications', notr);
+app.use('/api/quizzes', qiz);
 
 app.get('/', (req, res) => {
     res.send('LMS API running');
