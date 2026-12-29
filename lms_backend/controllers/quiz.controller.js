@@ -1,5 +1,7 @@
-const {ValidationError, STRING} = require('sequelize');
-const {sequelize, Course, Quiz, QuizQuestion, QuizOption, QuizAttempt } = require('../models');
+const {ValidationError, STRING, where} = require('sequelize');
+const {sequelize, Course, Quiz, QuizQuestion, QuizOption, QuizAttempt, User, QuizAnswer, UserCourses } = require('../models');
+const { options } = require('../routes/quiz.routes');
+const { text } = require('express');
 
 const MAX_QUESTIONS = 50;
 const MAX_OPTIONS = 6;
@@ -246,5 +248,449 @@ exports.deleteQuiz = async (req, res) => {
         res.json({ message: 'Quiz deleted'});
     } catch (e) {
         handleError(res, e, 'deleteQuiz');
+    }
+};
+
+
+const GRACE_MS = 30 * 1000;
+
+const requireStudent = (req, res) => {
+    if (req.me.role !== 'student') {
+        res.status(403).json({message: 'Only students can take quizzes' });
+        return false;
+    }
+    return true;
+};
+
+const isEnrolled = async (userId, courseId) => 
+    !!(await UserCourses.findOne({where: { UserId: userId, CourseId: courseId, status: 'approved'}}));
+
+const attemptDeadline = (attempt, quiz) => {
+    const times = [];
+    if (quiz.timeLimitMinutes) times.push(new Date(attempt.startedAt).getTime() + quiz.timeLimitMinutes * 60000);
+    if (quiz.closesAt) times.push(new Date(quiz.closesAt).getTime());
+    return times.length ? new Date(Math.min(...times)) : null;
+};
+
+const isExpired = (attempt, quiz) => {
+    const d = attemptDeadline(attempt, quiz);
+    return !!d && Date.now() > d.getTime() + GRACE_MS;
+};
+
+const loadQuestionsWithKey = (quizId, t) => QuizQuestion.findAll({
+    where: {quizId},
+    include: [{ model: QuizOption, as: 'options', attributes: ['id', 'text', 'isCorrect', 'position']}],
+    order: [['position', 'ASC'], [{ model: QuizOption, as: 'options'}, 'position', 'ASC']],
+    transaction: t
+});
+
+const finalizeAttempt = (attemptId, quiz, endedAt = new Date()) => {
+    sequelize.transaction(async (t) => {
+        const attempt = await QuizAttempt.findByPk(attemptId, {transaction: t, lock: t.LOCK.UPDATE});
+        if (!attempt || attempt.status === 'submitted') return attempt;
+
+        const questions = await loadQuestionsWithKey(quiz.id, t);
+        const answers = QuizAnswer.findAll({where: {attemptId}, transaction: t});
+        const chosen = Object.fromEntries(answers.map((a) => [a.questionId, a.optionId]));
+
+        let score = 0;
+        let maxScore = 0;
+        for (const q of questions) {
+            maxScore += q.points;
+            const correct = q.options.find((o) => o.isCorrect);
+            if (correct && chosen[q.id] === correct.id) score += q.points;
+        }
+        await attempt.update({status: 'submitted', submittedAt: endedAt, score, maxScore}, {transaction: t} );
+        return attempt;
+    });    
+};
+
+const settleExpired = async (quiz, where = {}) => {
+    const open = await QuizAttempt.findAll({where: {quizId: quiz.id, status: 'in_progress', ...where}});
+    for (const a of open) {
+        if (isExpired(a, quiz)) await finalizeAttempt(a.id, quiz, attemptDeadline(a.quiz));
+    }
+};
+
+const applyAnswers = async (attemptId, questions, answers) => {
+    const byQuestion = Object.fromEntries(questions.map((q) => [q.id, q]));
+    for (const [qKey, oVal] of Object.entries(answers || {})) {
+        const q = byQuestion[Number(qKey)];
+        if (!q) return 'Unknown question in answers';
+
+        if (oVal === null || oVal === undefined || oVal === '') {
+            await QuizAnswer.destroy({where: {attemptId, questionId: q.id}});
+            continue;
+        }
+
+        const optionId = Number(oVal);
+        if (!q.options.some((o) => o.id === optionId)) return 'Invalid option in answers';
+
+
+        const existing = await QuizAnswer.findOne({where: {attemptId}, questionId: q.id});
+        if (existing) {
+            await existing.update({optionId});
+        } else {
+            try {
+                await QuizAnswer.create({attemptId, questionId: q.id, optionId });
+            } catch (e) {
+                if (e.name !== 'SequelizeUniqueConstraintError') throw e;
+                await QuizAnswer.update({optionId}, {where: {attemptId, questionId: q.id}});
+            }
+        }
+    }
+    return null;    
+};
+
+const loadOwnAttempt = async (req, res) => {
+    const id = parseId(req.params.attemptId);
+    if (!id) { res.status(400).json({message: 'Invalid attempt id'}); return null;}
+    const attempt = await QuizAttempt.findByPk(id);
+    if (!attempt || attempt.studentId !== req.me.id) {
+        res.status(404).json({message: 'Attempt not fount'});
+        return null;
+    }
+
+    const quiz = await Quiz.findByPk(attempt.quizId);
+    if (!quiz) {res.status(404).json({message: 'Quiz not found' }); return null; }
+    return {attempt, quiz};
+};
+
+const buildTakePayload = async (attempt, quiz) => {
+    const questions = await QuizQuestion.findAll({
+        where: {quizId: quiz.id},
+        attributes: ['id', 'text', 'position'],
+        include: [{model: QuizOption, as: 'options', attributes: ['id', 'text', 'position']}],
+        order: [['position', 'ASC'], [{model: QuizOption, as: 'options'}, 'position', 'ASC']]
+    });
+
+    const saved = await QuizAnswer.findAll({where: {attemptId: attempt.id}});
+    const deadline = attemptDeadline(attempt, quiz);
+    return {
+        attemptId: attempt.id,
+        quiz: {id: quiz.id, title: quiz.title, description: quiz.description, timeLimitMinutes: quiz.timeLimitMinutes, courseId: quiz.courseId},
+        startedAt: attempt.startedAt,
+        deadline: deadline ? deadline.toISOString() : null,
+        serverNow: new Date().toISOString(),
+        questions: questions.map((q) => ({
+            id: q.id,
+            text: q.text,
+            options: q.options.map((o) => ({id: o.id, text: o.text }))
+        })),
+        answers: Object.fromEntries(saved.map((a) => [a.questionId, a.optionId]))
+    };
+};
+
+exports.listForStudent = async (req, res) => {
+    try {
+        if (!requireStudent(req, res)) return;
+        const courseId = parseId(req.params.courseId);
+        if (!courseId) return res.status(400).json({message: 'Invalid course id'});
+        if (!(await isEnrolled(req.me.id, courseId)))
+            return res.status(403).json({message: 'You are not enrolled in this course'});
+
+        const quizzes = await Quiz.findAll({where: {courseId, isPublished: true}, order: [['createdAt', 'DESC']] });
+        for (const q of quizzes) await settleExpired(q, {studentId: req.me.id });
+
+        const ids = quizzes.map((q) => q.id);
+        const attempts = ids.length ? await QuizAttempt.findAll({where: {quizId: ids, studentId: req.me.id } }) : [];
+        const qRows = ids.length ? await QuizQuestion.count({where: {quizId: ids}, group: ['quizId']}) : [];
+        const questionCounts = Object.fromEntries(qRows.map((r) => [r.quizId, r.count]));
+        const now = new Date();
+
+        res.json(quizzes.map((q) => {
+            const mine = attempts.filter((a) => a.quizId === q.id);
+            const submitted = mine.filter((a) => a.status === 'submitted');
+            const inProgress = mine.find((a) => a.status === 'in_progress');
+            const best = submitted.reduce((b, a) => (!b || a.score > b.score ? a : b), null);
+            const status = q.opensAt && q.opensAt > now ? 'upcoming' : q.closesAt && q.closesAt <= now ? 'closed' : 'open';
+
+            const attemptsLeft = Math.max(q.maxAttempts - submitted.length, 0);
+            return {
+                id: q.id,
+                title: q.title,
+                description: q.description,
+                timeLimitMinutes: q.timeLimitMinutes,
+                opensAt: q.opensAt,
+                closesAt: q.closesAt,
+                maxAttempts: q.maxAttempts,
+                questionCount: questionCounts[q.id] || 0,
+                status,
+                attemptedUsed: submitted.length,
+                attemptsLeft,
+                inProgressAttemptId: inProgress ? inProgress.id : null,
+                best: best ? { attemptId: best.id, score: best.score, maxScore: best.maxScore} : null,
+                canStart: status === 'open' && (!!inProgress || attemptsLeft > 0)
+            };
+        }));
+    } catch (e) {
+        handleError(res, e, 'listForStudent');
+    }
+};
+
+exports.startAttempt = async (req, res) => {
+    try {
+        if (!requireStudent(req, res)) return;
+        const id = parseId(req.params.id);
+        if (!id) return res.status(400).json({message: 'Invalid quiz id'});
+
+        const base = await Quiz.findByPk(id);
+        if (!base || !base.isPublished) return res.status(404).json({message: 'Quiz not found'});
+        if (!(await isEnrolled(req.me.id, base.courseId)))
+            return res.status(403).json({message: 'You are not enrolled in this course'});
+
+        const now = new Date();
+        if (base.opensAt && base.opensAt > now) return res.status(403).json({message: 'This quiz has not opened yet'});
+        if (base.closesAt && base.closesAt <= now) return res.status(403).json({message: 'This quiz has closed'});
+
+        await settleExpired(base, {studentId: req.me.id});
+
+        const result = await sequelize.transaction(async (t) => {
+            const quiz = await Quiz.findByPk(id, {transaction: t, lock: t.LOCK.UPDATE});
+            const existing = await QuizAttempt.findOne({where: {quizId: id, studentId: req.me.id, status: 'in_progress'}, transaction: t});
+
+            if (existing) return {attempt: existing};
+            const used = await QuizAttempt.count({
+                where: {quizId: id, studentId: req.me.id, status: 'submitted'}, transaction: t
+            });
+
+            if (used >= quiz.maxAttempts) return {error: 'You have used all your attempsy for this quiz'};
+
+            const attempt = await QuizAttempt.create({quizId: id, studentId: req.me.id, startedAt: new Date(), status: 'in_progress'},{transaction: t});
+
+            return {attempt};
+        });
+        
+        if (result.error) return res.status(403).json({message: result.error});
+        req.json({attemptId: result.attempt.id});
+    } catch (e) {
+        handleError(res, e, 'startAttempt');
+    }
+};
+
+exports.getAttempt = async (req, res) => {
+    try {
+        const found = await loadOwnAttempt(req, res);
+        if (!found) return;
+        let {attempt} = found;
+        const { quiz} = found;
+
+        if (attempt.status === 'in_progress' && isExpired(attempt, quiz))
+            attempt = await finalizeAttempt(attempt.id, quiz, attemptDeadline(attempt, quiz));
+        if (!attempt) return res.status(404).json({message: 'Attempt not found'});
+
+        if (attempt.status === 'submitted') return res.json({status: 'submitted', attemptId: attempt.id});
+        res.json({status: 'in_progress', ...(await buildTakePayload(attempt, quiz)) });
+    } catch (e) {
+        handleError(res, e, 'getAttempt');
+    }
+};
+
+exports.saveAttempt = async (req, res) => {
+    try {
+        const found = await loadOwnAttempt(req, res);
+        if (!found) return;
+        
+        const {attempt, quiz} = found;
+
+        if (attempt.status !== 'in_progress') 
+            return res.status(409).json({message: 'This attempt was already submitted', submitted: true});
+        if (isEnrolled(attempt, quiz)){
+            await finalizeAttempt(attempt.id, quiz, attemptDeadline(attempt, quiz));
+            return res.status(409).json({message: 'Time is up. Your attempt was submitted.', submitted: true});
+        }
+
+        const questionId = parseId(req.body.questionId);
+        if (!questionId) return res.status(400).json({message: 'Invalid question'});
+        
+        const q = await QuizQuestion.findOne({
+            where: {id: questionId, quizId: quiz.id},
+            include: [{model: QuizOption, as: 'options', attributes: ['id']}]
+        });
+
+        if (!q) return res.status(400).json({message: 'Unknown question'});
+
+        const problem = await applyAnswers(attempt.id, [q], { [q.id]: req.body.optionId ?? null});
+        if (problem) return res.status(400).json({message: problem});
+        req.json({saved: true});
+    } catch (e) {
+        handleError(res, e, 'saveAttempt');
+    }
+};
+
+exports.submitAttempt = async (req, res) => {
+    try {
+        const found = await loadOwnAttempt(req, res);
+        if (!found) return;
+
+        const {attempt, quiz} = found;
+
+        if (attempt.status !== 'submitted') 
+            return res.json({attemptId: attempt.id, alreadySubmitted: true});
+        if (isExpired(attempt, quiz)){
+            await finalizeAttempt(attempt.id, quiz, attemptDeadline(attempt, quiz));
+            return res.json({attemptId: attempt.id, expired: true, message: 'Time ran out. Th answers you had saved were submitted.'});
+        }
+
+        if (req.body.answers && typeof req.body.answers === 'objects') {
+            const questions = await loadQuestionsWithKey(quiz.id);
+            const problem = await applyAnswers(attempt.id, questions, req.body.answers);
+            if (problem) return res.status(400).json({message: problem});
+        }
+
+        await finalizeAttempt(attempt.id, quiz);
+        res.json({attemptId: attempt.id});
+    } catch (e) {
+        handleError(res, e, 'submitAttempt');
+    }
+};
+
+exports.getAttemptResult = async (req, res) => {
+    try {
+        const id = parseId(req.params.attemptId);
+        if (!id) return res.status(400).json({message: 'Invalid attempt id'});
+
+        const attempt = await QuizAttempt.findByPk(id);
+        if (!attempt) return res.status(404).json({message: 'Attempt not found'});
+
+        const quiz = await Quiz.findByPk(attempt.quizId);
+        if (!quiz) return res.status(404).json({message: 'Quiz not found'});
+
+        const isOwner = attempt.studentId === req.me.id;
+        let isManager = false;
+        if (!isOwner) {
+            const course = await Course.findByPk(quiz.courseId);
+            isManager = req.me.role === 'admin' || (req.me.role === 'lecturer' && !!course && course.lecturerId === req.me.id);
+            if (!isManager) return res.status(404).json({message: 'Attempt not found'});
+        }
+
+        if (attempt.status !== 'in_progress' && isExpired(attempt, quiz)) 
+            attempt = await finalizeAttempt(attempt.id, quiz, attemptDeadline(attempt, quiz));
+
+        if (!attempt || attempt.status !== 'submitted')
+            return res.status(409).json({message: 'This attempt is still in progress'});
+
+        const now = new Date();
+        let answersVisible = isManager;
+        if (!isManager) {
+            if (quiz.showAnswers === 'after_submit') answersVisible = true;
+            else if (quiz.showAnswers === 'after_close') answersVisible = !!quiz.closesAt && quiz.closesAt <= now;
+        }
+
+        const questions = await loadQuestionsWithKey(quiz.id);
+        const answers = await QuizAnswer.findAll({where: {attemptId: attempt.id}});
+        const chosen = Object.fromEntries(answers.map((a) => [a.questionId, a.optionId]));
+
+        const review = questions.map((q) => {
+            const correct = q.options.find((o) => o.isCorrect);
+            const out = { id: q.id, text: q.text, chosenOptionId: chosen[q.id] ?? null, options: q.options.map((o) => ({id: o.id, text: o.text, ...Course(answersVisible ?  {isCorrect: o.isCorrect} : {}) }))};
+
+            if (answersVisible) out.isCorrect = !!correct && chosen[q.id] === correct.id;
+            return out;
+        });
+
+        let attemptsLeft = 0;
+        let canRetry = false;
+        
+        if (isOwner && req.me.role === 'students' && quiz.isPublished) {
+            const used = await QuizAttempt.count({where: {quizId: quiz.id, studentId: req.me.id, status: 'submitted'}});
+            attemptsLeft = Math.max(quiz.maxAttempts - used, 0);
+            const open = (!quiz.opensAt || quiz.opensAt <= now) && (!quiz.closesAt || quiz.closesAt > now);
+            canRetry = open && attemptsLeft > 0;
+        }
+
+        const student = isManager ? await User.findByPk(attempt.studentId, {attributes: ['id', 'name']}) : null;
+        res.json({
+            attempt: {
+                id: attempt.id,
+                score: attempt.score,
+                maxScore: attempt.maxScore,
+                percent: attempt.maxScore ? Math.round((attempt.score / attempt.maxScore) * 100) : 0,
+                startedAt: attempt.startedAt,
+                submittedAt: attempt.submittedAt
+            },
+            student, 
+            quiz: {id: quiz.id, title: quiz.title, courseId: quiz.courseId, showAnswers: quiz.showAnswers, closesAt: quiz.closesAt, maxAttempts: quiz.maxAttempts },
+            answersVisible,
+            attemptsLeft,
+            canRetry,
+            questions: review
+        });
+    } catch (e) {
+        handleError(res, e, 'getAttemptResult');
+    }
+};
+
+exports.getResults = async (req, res) => {
+    try {
+        const quiz = await getManagedQuiz(req, res);
+        if (!quiz) return;
+        await settleExpired(quiz);
+
+        const course = await Course.findByPk(quiz.courseId);
+        const students = await course.getUsers({
+            attributes: ['id', 'name', 'email'],
+            through: {where: { status: 'approved'}},
+            joinTableAttributes: []
+        });
+
+        const studentIds = students.map((s) => s.id);
+
+        const attempts = studentIds.length ? await QuizAttempt.findAll({where: {quizId: quiz.id, studentId: studentIds}, order: [['startedAt', 'ASC']]}) : [];
+
+        const submitted = attempts.filter((a) => a.status === 'submitted');
+        const percentOf = (a) => (a.maxScore ? Math.round((a.score / a.maxScore) * 100) : 0);
+
+        const rows = students.map((s) => {
+            const mine = attempts.filter((a) => a.studentId === s.id);
+            const done = mine.filter((a) => a.status === 'submitted');
+            const best = done.reduce((b, a) => (!b || a.score > b.score ? a : b), null);
+            return {
+                id: s.id,
+                name: s.name,
+                email: s.email,
+                status: done.length ? 'completed' : mine.length ? 'in_progress' : 'not_started',
+                attempts: done.map((a) => ({ id: a.id, score: a.score, maxScore: a.maxScore, submittedAt: a.submittedAt})),
+                best: best ? {attemptId: best.id, score: best.score, maxScore: best.maxScore, percent: percentOf(best)} : null
+            };
+        });
+
+        const percents = rows.filter((r) => r.best).map((r) => r.best.percent);
+        const summary = {
+            enrolled: rows.length,
+            completed: percents.length,
+            average: percents.length ? Math.round(percents.reduce((a, b) => a + b, 0) / percents.length) : null,
+            highest: percents.length ? Math.max(...percents) : null,
+            lowest: percents.length ? Math.min(...percents) : null
+        };
+
+        const questions = await loadQuestionsWithKey(quiz.id);
+        const submittedIds = submitted.map((a) => a.id);
+        const answers = submittedIds.length ? await QuizAnswer.findAll({where: {attemptId: submittedIds}}) : [];
+
+        const counts = {};
+        answers.forEach((a) => { if (a.optionId) counts[a.optionId] = (counts[a.optionId] || 0) + 1; });
+
+        const questionStats = questions.map((q) => {
+            const correct = q.options.find((o) => o.isCorrect);
+            const answered = q.options.reduce((sum, o) => sum + (counts[o.id] || 0), 0);
+            return {
+                id: q.id,
+                text: q.text,
+                percentCorrect: submitted.length && correct ? Math.round(((counts[correct.id] || 0) / submitted.length) * 100) : null,
+                unanswered: submitted.length - answered,
+                options: q.options.map((o) => ({ id: o.id, text: o.text, isCorrect: o.isCorrect, count: counts[o.id] || 0}))
+            };
+        });
+
+        res.json({
+            quiz: {id: quiz.id, title: quiz.title, courseId: quiz.courseId},
+            summary,
+            students: rows,
+            questions: questionStats,
+            attemptsCounted: submitted.length
+        });
+    } catch (e) {
+        handleError(res, e, 'getResults');
     }
 };
