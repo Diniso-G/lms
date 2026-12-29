@@ -21,7 +21,7 @@ function QuizEditor(){
     const navigate = useNavigate();
 
     const [courseId, setCourseId] = useState(courseIdParam || null);
-    const [settings, setSettings] = useState({title: '', description: '', timeLimitMinutes: '', opensAt: '', closeAt: '', maxAttempts: 1, showAnswers: 'after_submit'});
+    const [settings, setSettings] = useState({title: '', description: '', timeLimitMinutes: '', opensAt: '', closesAt: '', maxAttempts: 1, showAnswers: 'after_submit'});
 
     const [questions, setQuestions] = useState([emptyQuestion()]);
     const [locked, setLocked] = useState(false);
@@ -41,7 +41,7 @@ function QuizEditor(){
             setCourseId(q.courseId);
             setSettings({title: q.title, description: q.description || '',
                 timeLimitMinutes: q.timeLimitMinutes ?? '', opensAt: toLocalInput(q.opensAt),
-                closeAt: toLocalInput(q.closeAt), maxAttempts: q.maxAttempts, showAnswers: q.showAnswers
+                closesAt: toLocalInput(q.closesAt), maxAttempts: q.maxAttempts, showAnswers: q.showAnswers
             });
             setQuestions((q.questions || []).map((qq) => ({
                 text: qq.text, options: qq.options.map((o) => ({ text: o.text, isCorrect: o.isCorrect}))
@@ -54,7 +54,7 @@ function QuizEditor(){
         .finally(() => {
             setLoading(false)
         });
-    }, [quizId]);
+    }, [quizId, isEdit, token]);
 
     const setField = (e) => setSettings({...settings, [e.target.name]: e.target.value});
     const updateQuestion = (qi, changes) => setQuestions(questions.map((q, i) => (i === qi ? {...q, ...changes} : q)));
@@ -79,7 +79,7 @@ function QuizEditor(){
 
     const validate = () => {
         if (!settings.title.trim()) return 'Title is required';
-        if (settings.opensAt && settings.closeAt && new Date(settings.closeAt) <= new Date(settings.opensAt))
+        if (settings.opensAt && settings.closesAt && new Date(settings.closesAt) <= new Date(settings.opensAt))
             return 'The closing date must be after the opening date';
         if (!locked) {
             for (let i = 0; i < questions.length; i++) {
@@ -102,7 +102,7 @@ function QuizEditor(){
             description: settings.description,
             timeLimitMinutes: settings.timeLimitMinutes === '' ? null : Number(settings.timeLimitMinutes),
             opensAt: toIso(settings.opensAt),
-            closeAt: toIso(settings.closeAt),
+            closesAt: toIso(settings.closesAt),
             maxAttempts: Number(settings.maxAttempts),
             showAnswers: settings.showAnswers
         };
@@ -141,7 +141,7 @@ function QuizEditor(){
                         <input type="datetime-local" name='opensAt' value={settings.opensAt} onChange={setField}/>
                     </label>
                     <label>Closes at (optional)
-                        <input type="datetime-local" name='closeAt' value={settings.closeAt} onChange={setField}/>
+                        <input type="datetime-local" name='closesAt' value={settings.closesAt} onChange={setField}/>
                     </label>
                     <label>Attempts allowed per student (best score counts)
                         <select name='maxAttempts' value={settings.maxAttempts} onChange={setField}>

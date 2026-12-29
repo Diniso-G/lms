@@ -54,9 +54,9 @@ const parseSettings = (b) => {
     }
 
     const opensAt = parseDate(b.opensAt);
-    const closeAt = parseDate(b.closeAt);
-    if (opensAt === undefined || closeAt === undefined) return {error: 'Invalid date'};
-    if (opensAt && closeAt && closeAt <= opensAt)
+    const closesAt = parseDate(b.closesAt);
+    if (opensAt === undefined || closesAt === undefined) return {error: 'Invalid date'};
+    if (opensAt && closesAt && closesAt <= opensAt)
         return {error: 'The closing date must be after the opening date'};
 
     const maxAttempts = b.maxAttempts === undefined || b.maxAttempts === '' ? 1 : Number(b.maxAttempts);
@@ -67,7 +67,7 @@ const parseSettings = (b) => {
     if (!['after_submit', 'after_close', 'never'].includes(showAnswers))
         return {error: 'Invalid answer visibility setting'};
 
-    return {data: {title, description, timeLimitMinutes, opensAt, closeAt, maxAttempts, showAnswers}};
+    return {data: {title, description, timeLimitMinutes, opensAt, closesAt, maxAttempts, showAnswers}};
 };
 
 const parseQuestions = (questions) => {
@@ -101,7 +101,8 @@ const parseQuestions = (questions) => {
 const saveQuestions = async (quizId, questions, t) => {
     for (let i = 0; i < questions.length; i++) {
         const q = questions[i];
-        const question = await QuizQuestion.create({quizId, text: q.text, position: i, points: 1}, {transaction: t});
+        const question = await QuizQuestion.create(
+            { quizId, text: q.text, position: i, points: 1}, {transaction: t});
 
         await QuizOption.bulkCreate(
             q.options.map((o, j) => ({ questionId: question.id, text: o.text, isCorrect: o.isCorrect, position: j})),
@@ -128,8 +129,8 @@ exports.listManaged = async (req, res) => {
 
         const quizzes = await Quiz.findAll({where: {courseId}, order: [['createdAt', 'DESC']]});
         const ids = quizzes.map((q) => q.id);
-        const qRows = ids.length? await QuizQuestion.count({where: {quizId: id},group: ['quizId'] }) : [];
-        const aRows = ids.length? await QuizAttempt.count({where: {quizId: id},group: ['quizId'] }) : [];
+        const qRows = ids.length? await QuizQuestion.count({where: {quizId: ids},group: ['quizId'] }) : [];
+        const aRows = ids.length? await QuizAttempt.count({where: {quizId: ids},group: ['quizId'] }) : [];
         const toMap = (rows) => Object.fromEntries(rows.map((r) => [r.quizId, r.count]));
         const questionCounts = toMap(qRows);
         const attemptCounts = toMap(aRows);
@@ -206,7 +207,7 @@ exports.updateQuiz = async (req, res) => {
                 const oldIds = old.map((o) => o.id);
                 if (oldIds.length) {
                     await QuizOption.destroy({where: {questionId: oldIds}, transaction: t});
-                    await QuizQuestion.destroy({where: {ids: oldIds}, transaction: t});
+                    await QuizQuestion.destroy({where: {id: oldIds}, transaction: t});
                 }
                 await saveQuestions(quiz.id, questions, t);
             }

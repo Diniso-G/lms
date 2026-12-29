@@ -15,22 +15,22 @@ function QuizzesLecturer(){
     
 
     useEffect(() => {
-    axios.get(`http://localhost:5000/api/quizzes/course/${id}/manage`, {
-        headers: {Authorization: `Bearer ${token}`}
-    })
-    .then(res => {
-        setQuizzes(res.data)
-    })
-    .catch(err => {
-        setMassage(err.response?.data?.message || 'Could not load quizzes');
-    })
-    .finally(() => {
-        setLoading(false)
-    });
-}, [id]);
+        axios.get(`http://localhost:5000/api/quizzes/course/${id}/manage`, {
+            headers: {Authorization: `Bearer ${token}`}
+        })
+        .then(res => {
+            setQuizzes(res.data)
+        })
+        .catch(err => {
+            setMassage(err.response?.data?.message || 'Could not load quizzes');
+        })
+        .finally(() => {
+            setLoading(false)
+        });
+    }, [id, token]);
 
 const togglePublish = (quiz) => {
-    axios.get(`http://localhost:5000/api/quizzes/${quiz.id}/publish`, {publish: !quiz.isPublish }, {
+    axios.put(`http://localhost:5000/api/quizzes/${quiz.id}/publish`, {publish: !quiz.isPublished }, {
         headers: {Authorization: `Bearer ${token}`}
     })
     .then(res => {
@@ -78,7 +78,7 @@ return (
                                     {q.timeLimitMinutes ? ` - ${q.timeLimitMinutes} min` : ' - no time limit'}
                                     - up to {q.maxAttempts} attempt(s) each
                                 </small> <br />
-                                <small>Opens: {fmt(q.opensAt)} - Closes: {fmt(q.closeAt)}</small>
+                                <small>Opens: {fmt(q.opensAt)} - Closes: {fmt(q.closesAt)}</small>
                             </div>
                             <div className="assignment-details">
                                 <Link className="btn btn-desc" to={`/lecturer/quizzes/${q.id}/edit`}>Edit</Link>

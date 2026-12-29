@@ -22,7 +22,7 @@ const Quiz = sequelize.define('Quiz',{
     opensAt:{ 
         type: DataTypes.DATE, allowNull: true
     },
-    closeAt:{ 
+    closesAt:{ 
         type: DataTypes.DATE, allowNull: true
     },
     maxAttempts: { 
@@ -67,7 +67,7 @@ const QuizOption = sequelize.define('QuizOption',{
     },
     isCorrect: {type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false
     },
-    points: { 
+    position: { 
         type: DataTypes.INTEGER, allowNull: false, defaultValue: 0
     }
 }, {tableName: 'QuizOptions' });
