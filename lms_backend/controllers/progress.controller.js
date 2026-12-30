@@ -8,7 +8,7 @@ const parseId = (v) => {const n = Number(v); return Number.isInteger(n) && n > 0
 const pct = (done, total) => (total ? Math.round((done / total) * 100) : null);
 
 const computeProgress =  async (courseStudents) => {
-    const courseIds = Object.keys(courseStudents).map(Number);
+    const courseIds = Object.keys(courseStudents).map(Number).filter(Number.isInteger);
     const result = {};
 
     courseIds.forEach((c) => {result[c] = {totals: {assignments: 0, quizzes: 0}, students: {}}; });
@@ -82,13 +82,15 @@ const getManagedCourse = async (req, res, courseId) => {
 
 exports.getManagedCourse = getManagedCourse;
 
-exports.getMyProgress = async(req, res) => {
+exports.getMyProgress = async (req, res) => {
     try {
-        if (req.me.role !== 'student') return req.json([]);
-        const rows = await UserCourses.findAll({
-            where: {UserId: req.me.id, status: 'approved'}, attributes: ['CourseId'], raw: true
+        if (req.me.role !== 'student') return res.json([]);
+        const courses = await req.me.getCourses({
+            attributes: ['id'],
+            through: {where: {status: 'approved'}},
+            joinTableAttributes: []
         });
-        const courseIds = rows.map((r) => r.courseId);
+        const courseIds = courses.map((r) => r.id);
         const progress = await computeProgress(Object.fromEntries(courseIds.map((c) => [c, [req.me.id]])));
         res.json(courseIds.map((c) => ({ courseId: c, ...progress[c].students[req.me.id] })));
     } catch (e) {
@@ -147,7 +149,7 @@ exports.getMyCourseDetail = async (req, res) => {
             }))
         });
     } catch (e) {
-        console.error('getMyCourseDeatil', err)
+        console.error('getMyCourseDeatil', e)
         res.status(500).json({message: 'Server error'});
     }
 };
@@ -177,18 +179,18 @@ exports.getCourseProgress = async (req, res) => {
             course: {id: course.id, title: course.title},
             summary: {
                 students: rows.length,
-                assignments: p.total.assignments,
-                quizzes: p.total.quizzes,
+                assignments: p.totals.assignments,
+                quizzes: p.totals.quizzes,
                 average: percents.length ? Math.round(percents.reduce((a, b) => a + b, 0) / percents.length) : null,
                 atRisk: rows.filter((r) => r.percent !== null && r.percent < AT_RISK_BELOW).length,
                 withOverdue: rows.filter((r) => r.overdue > 0).length,
                 completed: rows.filter((r) => r.percent === 100).length,
                 atRiskBelow: AT_RISK_BELOW
             },
-            students: rowa
+            students: rows
         });
     } catch (e) {
-        console.error('getCourseProgress', err)
+        console.error('getCourseProgress', e)
         res.status(500).json({message: 'Server error'});
     }
 };

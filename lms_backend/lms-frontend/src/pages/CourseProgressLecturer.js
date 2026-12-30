@@ -14,11 +14,14 @@ function CourseProgressLecturer(){
     const [error, setError] = useState('');
 
     useEffect(() => {
-    axios.get(`http://localhost:5000/api/progress/courses/${id}`, {
+    axios.get(`http://localhost:5000/api/progress/course/${id}`, {
         headers: {Authorization: `Bearer ${token}`}
         })
         .then(res => {
-            setData(res.response?.data?.message || 'Could not load progress')
+            setData(res.data)
+        })
+        .catch(res => {
+            setError(res.response?.data?.message || 'Could not load progress')
         });
     }, [id, token]);
 
@@ -40,7 +43,7 @@ function CourseProgressLecturer(){
             <button className="btn btn-desc" 
                 onClick={() => downloadCsv(`/reports/course/${id}/csv`, `course-${id}-progress.csv`)
                     .catch(() => alert('Could not download the report'))}>
-                        Down CSV
+                        Download CSV
             </button>
 
             {students.length === 0 ? <p>No enrolled students yet.</p> : (

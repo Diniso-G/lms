@@ -3,6 +3,8 @@ const router = express.Router();
 const auth = require('../middleware/auth.middleware');
 
 const adminController = require('../controllers/admin.controller');
+const auditController = require('../controllers/audit.controller');
+
 router.use(auth);
 router.use(auth.requireAdmin);
 
@@ -17,5 +19,7 @@ router.put('/users/:id/role', adminController.changeUserRole);
 
 router.put('/users/:id/details', adminController.updateUserDetails);
 router.put('/courses/:id/lecturer', adminController.assignLecturer);
+
+router.get('/audit', auditController.list);
 
 module.exports = router;

@@ -2,7 +2,7 @@ const { where, json } = require('sequelize');
 const {Course, User, UserCourses} = require('../models');
 
 const {notifyUsers} = require('./notification.controller');
-
+const { logAction } = require('./audit.controller');
 //CREATE COURSE
 exports.createCourse = async (req, res) => {
     try{
@@ -153,6 +153,12 @@ exports.decideEnrollment = async (req, res) => {
             }
             const [changed] = await UserCourses.update({status: 'approved'}, {where });
         
+            const student = await User.findByPk(userId, {attributes: ['name']});
+            await logAction(req, {
+                action: req.body.approve ? 'enrollment.approve' : 'enrollment.reject', 
+                targetType: 'course', targetId: course.id, 
+                summary: `${req.body.approve ? 'Approved' : 'Rejected'} ${student ? student.name : `user #${userId}`} for "${course.title}"` });
+
             if (!changed) return res.status(404).json({message: 'No pending request found this student'});
             
         } else {

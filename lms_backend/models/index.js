@@ -12,6 +12,8 @@ const Notification = require('./Notification');
 const PasswordReset = require('./PasswordReset');
 const {Quiz, QuizQuestion, QuizOption, QuizAttempt, QuizAnswer} = require('./Quiz');
 
+const AuditLog = require('./AuditLog');
+
 const {DataTypes} = require('sequelize');
 const UserCourses = sequelize.define('UserCourses', {status: {type: DataTypes.ENUM('approved', 'pending'), allowNull: false, defaultValue: 'approved'}});
 
@@ -56,4 +58,4 @@ QuizAnswer.belongsTo(QuizAttempt, {foreignKey: 'attemptId'});
 QuizAnswer.belongsTo(QuizQuestion, {foreignKey: 'questionId'});
 QuizAnswer.belongsTo(QuizOption, {foreignKey: 'optionId'});
 
-module.exports = {sequelize, User, Course, Assignment, Submission, Announcement, UserCourses, Notification, PasswordReset, Quiz, QuizQuestion, QuizOption, QuizAttempt, QuizAnswer};
+module.exports = {sequelize, User, Course, Assignment, Submission, Announcement, UserCourses, Notification, PasswordReset, Quiz, QuizQuestion, QuizOption, QuizAttempt, QuizAnswer, AuditLog};

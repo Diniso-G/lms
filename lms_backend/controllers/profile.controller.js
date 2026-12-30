@@ -6,6 +6,8 @@ const {ValidationError, where} = require('sequelize');
 const { User, Course } = require('../models');
 const { error } = require('console');
 
+const { logAction } = require('./audit.controller');
+
 const COMMON_FIELDS = ['name', 'bio', 'phone', 'location', 'dateOfBirth', 'socialLinks'];
 const ROLE_FIELDS = { student: ['program', 'yearOfStudy'], lecturer: ['department', 'title', 'officeHours', 'subjects'], admin: []};
 
@@ -93,6 +95,11 @@ exports.changePassword = async (req, res) => {
             return res.status(400).json({error: 'Current passwoed is incorrect'});
 
         await user.update({password: await bcrypt.hash(newPassword, 10)});
+        
+        await logAction(req, {
+            action: 'auth.passwprd_change', targetType: 'user', targetId: user.id, 
+            summary: `"${user.name}" changed their password` });
+        
         res.json({message: 'Password updated'});
     } catch (err) {
         handleError(res, err, 'changePassword');

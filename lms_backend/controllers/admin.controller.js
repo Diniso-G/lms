@@ -3,6 +3,7 @@ const {User, Course, Submission} = require('../models');
 
 const {Op, ValidationError} = require('sequelize');
 const { notifyUsers } = require('./notification.controller');
+const { logAction } = require('./audit.controller');
 
 exports.getAllUsers = async (req, res) => {
     try {
@@ -65,6 +66,8 @@ exports.assignLecturer = async (req, res) => {
         if (!lecturerId){
             course.lecturerId = null;
             await course.save();
+            await logAction(req, {action: 'course.unassign_lecturer', targetType: 'course', targetId: course.id, summary: `Removed the lecturer from "${course.title}"` });
+
             res.status(200).json({message: 'Lecturer unassigned', course});
         
             await notifyUsers([Number(lecturerId)], {
@@ -79,7 +82,8 @@ exports.assignLecturer = async (req, res) => {
 
         course.lecturerId = lecturerId;
         await course.save();
-
+        await logAction(req, {action: 'course.assign_lecturer', targetType: 'course', targetId: course.id, summary: `Assigned ${lecturer.name} to "${course.title}"`, details: {lecturerId: lecturer.id} });
+    
         res.status(200).json({message: 'Lecturer assigned', course});
     }
     catch (err){
@@ -121,8 +125,13 @@ exports.changeUserRole = async (req, res) => {
         const user = await User.findByPk(id);
         if (!user) return res.status(404).json({error: 'User not found'});
         
+        const oldRole = user.role;
         user.role = role;
         await user.save();
+        if (oldRole !== role) await logAction(req, {
+            action: 'user.role_change', targetType: 'user', targetId: user.id,
+            summary: `Changed ${user.name} from (${oldRole} to ${role})`, details: {from: oldRole, to: role}
+        });
         res.status(201).json({message: `User role updated to ${role}`});
     } catch (err){
         console.error('Error updating role:', err);
@@ -136,7 +145,12 @@ exports.deleteUser = async (req, res) => {
         const user = await User.findByPk(id);
         if (!user) return res.status(404).json({error: 'User not found'});
 
+        const info = {name: user.name, email: user.email, role: user.role};
         await user.destroy();
+        await logAction(req, {
+            action: 'user.delete', targetType: 'user', targetId: Number(id),
+            summary: `Deleted user ${info.name} (${info.role})`, details: info
+        });
         res.json({message: 'User deleted successfully'});
     } catch (err) {
         console.error('Error deleted user', err);
@@ -150,7 +164,9 @@ exports.deleteCourse = async (req, res) => {
         const course = await Course.findByPk(id);
         if (!course) return res.status(404).json({error: 'Course not found'});
 
+        const title = course.title;
         await course.destroy();
+        await logAction(req, {action: 'course.delete', targetType: 'course', targetId: Number(id), summary: `Deleted course "${title}"` });
         res.json({message: 'Course deleted successfully'});
     } catch (err) {
         console.error('Error deleted course', err);
@@ -201,7 +217,23 @@ exports.updateUserDetails = async (req, res) => {
             updates.subjects = updates.subjects.map((s) => String(s).trim()).filter(Boolean);
         }
 
+        const before = user.toJSON();
         await user.update(updates);
+        const after = user.toJSON();
+        const changed = Object.keys(updates).filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]));
+        const profileFields = changed.filter((f) => f !== 'isActive');
+        if (profileFields.length) {
+            const details = {fields: profileFields};
+            if (profileFields.includes('studentNumber')) details.studentNumber = {from: before.studentNumber, to: after.studentNumber};
+            await logAction(req, {
+                action: 'user.update', targetType: 'user', targetId: id,
+                summary: `Edited ${after.name}: ${profileFields.join(', ')}`, details
+            });
+        }
+        if (changed.includes('isActive')) await logAction(req, {
+            action: after.isActive ? 'user.active' : 'user.deactive', targetType: 'user', targetId: id,
+            summary: `${after.isActive ? 'Activated' : 'Deactivated'} ${after.name}`
+        });
         res.json(user);
     } catch (e) {
         if (e instanceof ValidationError)

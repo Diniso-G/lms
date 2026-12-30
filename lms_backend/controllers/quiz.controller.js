@@ -3,6 +3,8 @@ const {sequelize, Course, Quiz, QuizQuestion, QuizOption, QuizAttempt, User, Qui
 const { notifyUsers } = require('./notification.controller');
 const { text } = require('express');
 
+const { logAction } = require('./audit.controller');
+
 const MAX_QUESTIONS = 50;
 const MAX_OPTIONS = 6;
 
@@ -272,7 +274,14 @@ exports.deleteQuiz = async (req, res) => {
         const quiz = await getManagedQuiz(req, res);
         if (!quiz) return;
 
+        const attemptCount = await QuizAttempt.count({where: {quizId: quiz.id}});
+        const title = quiz.title;
         await quiz.destroy();
+        await logAction(req, {
+            action: 'quiz.delete', targetType: 'quiz', 
+            targetId: Number(req.params.id), 
+            summary: `Deleted quiz "${title}"`, details: {attemptsDeleted: attemptCount} });
+
         res.json({ message: 'Quiz deleted'});
     } catch (e) {
         handleError(res, e, 'deleteQuiz');

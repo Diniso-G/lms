@@ -3,6 +3,8 @@ const crypto = require('crypto');
 const nodemailer = require('nodemailer');
 const jwt = require('jsonwebtoken');
 
+const { logAction } = require('./audit.controller');
+
 const { User, Course, PasswordReset } = require('../models');
 const { error } = require('console');
 
@@ -116,6 +118,11 @@ exports.resetPassword = async (req, res) => {
         }
         await user.update({password: await bcrypt.hash(newPassword, 10)});
         await reset.update({usedAt: new Date() });
+
+        await logAction(req, {
+            action: 'auth.password_reset', targetType: 'user', targetId: user.id, 
+            summary: `"${user.name} reset their password by email"`, actor: user });
+        
         await PasswordReset.destroy({where: {userId: user.id, usedAt: null }});
 
         res.json({message: 'Password updated. You can now log in.'});

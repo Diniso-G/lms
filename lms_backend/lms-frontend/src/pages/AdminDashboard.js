@@ -206,6 +206,7 @@ return (
         <div className="course-card-actions">
             <Link className="link-btn" to="/admin/courses">Courses</Link>
             <Link className="link-btn" to="/admin/users">Users</Link>
+            <Link className="btn btn-desc" to="/admin/audit">Audit log</Link>
         </div>
     </div>
 );            
