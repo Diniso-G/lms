@@ -17,6 +17,7 @@ const notr = require('./routes/notification.routes');
 const qiz = require('./routes/quiz.routes');
 
 const progress = require('./routes/progress.routes');
+const reports = require('./routes/reports.routes');
 
 const path = require('path');
 
@@ -39,6 +40,7 @@ app.use('/api/notifications', notr);
 app.use('/api/quizzes', qiz);
 
 app.use('/api/progress', progress);
+app.use('/api/preports', reports);
 
 app.get('/', (req, res) => {
     res.send('LMS API running');

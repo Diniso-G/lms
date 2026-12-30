@@ -31,6 +31,7 @@ import QuizResult from './pages/QuizResult.js';
 
 import CourseProgressLecturer from './pages/CourseProgressLecturer.js';
 import AdminAudit from './pages/AdminAudit.js';
+import AdminReports from './pages/AdminReports.js';
 
 import './styles/app.css';
 import axios from 'axios';
@@ -177,6 +178,7 @@ function App(){
 
           <Route path='/lecturer/course/:id/progress' element={<CourseProgressLecturer/>}/>
           <Route path='/admin/audit' element={<AdminAudit/>}/>
+          <Route path='/admin/reports' element={<AdminReports/>}/>
         </Routes>
       </div>
       <FootBar />

@@ -207,6 +207,7 @@ return (
             <Link className="link-btn" to="/admin/courses">Courses</Link>
             <Link className="link-btn" to="/admin/users">Users</Link>
             <Link className="btn btn-desc" to="/admin/audit">Audit log</Link>
+            <Link className="btn btn-desc" to="/admin/reports">Reports</Link>
         </div>
     </div>
 );            
