@@ -83,7 +83,7 @@ const QuizAttempt = sequelize.define('QuizAttempt',{
     studentId:{ 
         type: DataTypes.INTEGER, allowNull: false
     },
-    startAt:{ 
+    startedAt:{ 
         type: DataTypes.DATE, allowNull: false
     },
     submittedAt:{ 

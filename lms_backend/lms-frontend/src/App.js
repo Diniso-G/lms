@@ -24,6 +24,11 @@ import ResetPassword from './pages/ResetPassword.js';
 import QuizzesLecturer from './pages/QuizzesLecturer.js';
 import QuizEditor from './pages/QuizEditor.js';
 
+import QuizzesStudent from './pages/QuizzesStudent.js';
+import QuizTake from './pages/QuizTake.js';
+import QuizResultsLecturer from './pages/QuizResultsLecturer.js';
+import QuizResult from './pages/QuizResult.js';
+
 
 import './styles/app.css';
 import axios from 'axios';
@@ -162,6 +167,11 @@ function App(){
           <Route path='/lecturer/course/:id/quizzes/new' element={<QuizEditor/>}/>
           <Route path='/lecturer/quizzes/:quizId/edit' element={<QuizEditor/>}/>
 
+          <Route path='/student/course/:id/quizzes' element={<QuizzesStudent/>}/>
+          <Route path='/student/quizzes/attempts/:attemptId' element={<QuizTake/>}/>
+          <Route path='/student/quizzes/attempts/:attemptId/result' element={<QuizResult/>}/>
+          <Route path='/lecturer/quizzes/attempts/:attemptId/result' element={<QuizResult/>}/>
+          <Route path='/lecturer/quizzes/:quizId/results' element={<QuizResultsLecturer/>}/>
         </Routes>
       </div>
       <FootBar />

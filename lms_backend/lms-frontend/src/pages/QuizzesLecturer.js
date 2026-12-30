@@ -67,7 +67,7 @@ return (
 
             <Link className="btn btn-primary" to={`/lecturer/course/${id}/quizzes/new`}>Create quiz</Link>
 
-            {quizzes.length === 0 ? <p>No announcements yet</p> : (
+            {quizzes.length === 0 ? <p>No quizzes available yet</p> : (
                 <ul className="announcement-list">
                     {quizzes.map((q) => (
                         <li key={q.id} className="announcement-item">
@@ -82,6 +82,7 @@ return (
                             </div>
                             <div className="assignment-details">
                                 <Link className="btn btn-desc" to={`/lecturer/quizzes/${q.id}/edit`}>Edit</Link>
+                                <Link className="btn btn-desc" to={`/lecturer/quizzes/${q.id}/results`}>Results</Link>
                                 <button className="btn btn-promote" onClick={() => togglePublish(q)}>
                                     {q.isPublished ? 'Unpublish' : 'Publish'}
                                 </button>

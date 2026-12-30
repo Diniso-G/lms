@@ -188,7 +188,7 @@ exports.updateQuiz = async (req, res) => {
         const s = parseSettings(req.body);
         if (s.error) return res.status(400).json({message: s.error});
         
-        let question = null;
+        let questions = null;
         if (req.body.questions !== undefined) {
             const attempted = (await QuizAttempt.count({where: {quizId: quiz.id} })) > 0;
             if (attempted)
@@ -284,25 +284,23 @@ const loadQuestionsWithKey = (quizId, t) => QuizQuestion.findAll({
     transaction: t
 });
 
-const finalizeAttempt = (attemptId, quiz, endedAt = new Date()) => {
-    sequelize.transaction(async (t) => {
-        const attempt = await QuizAttempt.findByPk(attemptId, {transaction: t, lock: t.LOCK.UPDATE});
-        if (!attempt || attempt.status === 'submitted') return attempt;
+const finalizeAttempt = async (attemptId, quiz, endedAt = new Date()) => {
+    const attempt = await QuizAttempt.findByPk(attemptId);
+    if (!attempt || attempt.status === 'submitted') return attempt;
 
-        const questions = await loadQuestionsWithKey(quiz.id, t);
-        const answers = QuizAnswer.findAll({where: {attemptId}, transaction: t});
-        const chosen = Object.fromEntries(answers.map((a) => [a.questionId, a.optionId]));
+    const questions = await loadQuestionsWithKey(quiz.id);
+    const answers = await QuizAnswer.findAll({where: attemptId});
+    const chosen = Object.fromEntries(answers.map((a) => [a.questionId, a.optionId]));
 
-        let score = 0;
-        let maxScore = 0;
-        for (const q of questions) {
-            maxScore += q.points;
-            const correct = q.options.find((o) => o.isCorrect);
-            if (correct && chosen[q.id] === correct.id) score += q.points;
-        }
-        await attempt.update({status: 'submitted', submittedAt: endedAt, score, maxScore}, {transaction: t} );
-        return attempt;
-    });    
+    let score = 0;
+    let maxScore = 0;
+    for (const q of questions) {
+        maxScore += q.points;
+        const correct = q.options.find((o) => o.isCorrect);
+        if (correct && chosen[q.id] === correct.id) score += q.points;
+    }
+    await QuizAttempt.update({status: 'submitted', submittedAt: endedAt, score, maxScore}, {where: {id: attemptId, status: 'in_progress'}} );
+    return QuizAttempt.findByPk(attemptId);    
 };
 
 const settleExpired = async (quiz, where = {}) => {
@@ -462,7 +460,7 @@ exports.startAttempt = async (req, res) => {
         });
         
         if (result.error) return res.status(403).json({message: result.error});
-        req.json({attemptId: result.attempt.id});
+        res.json({attemptId: result.attempt.id});
     } catch (e) {
         handleError(res, e, 'startAttempt');
     }
@@ -495,7 +493,7 @@ exports.saveAttempt = async (req, res) => {
 
         if (attempt.status !== 'in_progress') 
             return res.status(409).json({message: 'This attempt was already submitted', submitted: true});
-        if (isEnrolled(attempt, quiz)){
+        if (isExpired(attempt, quiz)){
             await finalizeAttempt(attempt.id, quiz, attemptDeadline(attempt, quiz));
             return res.status(409).json({message: 'Time is up. Your attempt was submitted.', submitted: true});
         }
@@ -512,7 +510,7 @@ exports.saveAttempt = async (req, res) => {
 
         const problem = await applyAnswers(attempt.id, [q], { [q.id]: req.body.optionId ?? null});
         if (problem) return res.status(400).json({message: problem});
-        req.json({saved: true});
+        res.json({saved: true});
     } catch (e) {
         handleError(res, e, 'saveAttempt');
     }
@@ -525,14 +523,14 @@ exports.submitAttempt = async (req, res) => {
 
         const {attempt, quiz} = found;
 
-        if (attempt.status !== 'submitted') 
+        if (attempt.status === 'submitted') 
             return res.json({attemptId: attempt.id, alreadySubmitted: true});
         if (isExpired(attempt, quiz)){
             await finalizeAttempt(attempt.id, quiz, attemptDeadline(attempt, quiz));
             return res.json({attemptId: attempt.id, expired: true, message: 'Time ran out. Th answers you had saved were submitted.'});
         }
 
-        if (req.body.answers && typeof req.body.answers === 'objects') {
+        if (req.body.answers && typeof req.body.answers === 'object') {
             const questions = await loadQuestionsWithKey(quiz.id);
             const problem = await applyAnswers(attempt.id, questions, req.body.answers);
             if (problem) return res.status(400).json({message: problem});
@@ -550,7 +548,7 @@ exports.getAttemptResult = async (req, res) => {
         const id = parseId(req.params.attemptId);
         if (!id) return res.status(400).json({message: 'Invalid attempt id'});
 
-        const attempt = await QuizAttempt.findByPk(id);
+        let attempt = await QuizAttempt.findByPk(id);
         if (!attempt) return res.status(404).json({message: 'Attempt not found'});
 
         const quiz = await Quiz.findByPk(attempt.quizId);
@@ -564,7 +562,7 @@ exports.getAttemptResult = async (req, res) => {
             if (!isManager) return res.status(404).json({message: 'Attempt not found'});
         }
 
-        if (attempt.status !== 'in_progress' && isExpired(attempt, quiz)) 
+        if (attempt.status === 'in_progress' && isExpired(attempt, quiz)) 
             attempt = await finalizeAttempt(attempt.id, quiz, attemptDeadline(attempt, quiz));
 
         if (!attempt || attempt.status !== 'submitted')
@@ -583,7 +581,7 @@ exports.getAttemptResult = async (req, res) => {
 
         const review = questions.map((q) => {
             const correct = q.options.find((o) => o.isCorrect);
-            const out = { id: q.id, text: q.text, chosenOptionId: chosen[q.id] ?? null, options: q.options.map((o) => ({id: o.id, text: o.text, ...Course(answersVisible ?  {isCorrect: o.isCorrect} : {}) }))};
+            const out = { id: q.id, text: q.text, chosenOptionId: chosen[q.id] ?? null, options: q.options.map((o) => ({id: o.id, text: o.text, ...(answersVisible ?  {isCorrect: o.isCorrect} : {}) }))};
 
             if (answersVisible) out.isCorrect = !!correct && chosen[q.id] === correct.id;
             return out;
@@ -592,7 +590,7 @@ exports.getAttemptResult = async (req, res) => {
         let attemptsLeft = 0;
         let canRetry = false;
         
-        if (isOwner && req.me.role === 'students' && quiz.isPublished) {
+        if (isOwner && req.me.role === 'student' && quiz.isPublished) {
             const used = await QuizAttempt.count({where: {quizId: quiz.id, studentId: req.me.id, status: 'submitted'}});
             attemptsLeft = Math.max(quiz.maxAttempts - used, 0);
             const open = (!quiz.opensAt || quiz.opensAt <= now) && (!quiz.closesAt || quiz.closesAt > now);

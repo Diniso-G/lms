@@ -16,10 +16,10 @@ router.delete('/:id', quiz.deleteQuiz);
 
 router.get('/course/:courseId', quiz.listForStudent);
 router.post('/:id/start', quiz.startAttempt);
-router.get('/attempts/:attemptsId', quiz.getAttempt);
-router.put('/attempts/:attemptsId/answer', quiz.saveAttempt);
-router.post('/attempts/:attemptsId/submit', quiz.submitAttempt);
-router.get('/attempts/:attemptsId/result', quiz.getAttemptResult);
+router.get('/attempts/:attemptId', quiz.getAttempt);
+router.put('/attempts/:attemptId/answer', quiz.saveAttempt);
+router.post('/attempts/:attemptId/submit', quiz.submitAttempt);
+router.get('/attempts/:attemptId/result', quiz.getAttemptResult);
 
 
 router.get('/:id/results', quiz.getResults);
