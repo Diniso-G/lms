@@ -805,3 +805,26 @@ form p {
     padding: 1px 6px;
     margin-left: 4px;
 }
+
+.progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.progress {
+    background: #e5e7eb;
+    border-radius: 999px;
+    height: 12px;
+    min-width: 120px;
+    flex: 1;
+    overflow: hidden;
+}
+.progress-fill {
+    height: 100%;
+    background: #16a34a;
+    transition: width .3s;
+}
+.progress-label {
+    font-size: .8rem;
+    min-width: 38px;
+}

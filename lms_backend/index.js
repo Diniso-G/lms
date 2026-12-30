@@ -16,6 +16,8 @@ const announcementRoutes = require('./routes/announcement.routes');
 const notr = require('./routes/notification.routes');
 const qiz = require('./routes/quiz.routes');
 
+const progress = require('./routes/progress.routes');
+
 const path = require('path');
 
 const app = express();
@@ -35,6 +37,8 @@ app.use('/api/announcements', announcementRoutes);
 
 app.use('/api/notifications', notr);
 app.use('/api/quizzes', qiz);
+
+app.use('/api/progress', progress);
 
 app.get('/', (req, res) => {
     res.send('LMS API running');
@@ -64,7 +68,7 @@ sequelize.authenticate()
 
 
 const {Op} = require('sequelize');
-const {Assignment, Course, Submission} = require('./models');
+const {Assignment, Course, Submission, Quiz, QuizAttempt} = require('./models');
 const {notifyUser} = require('./controllers/notification.controller');
 const { type } = require('os');
 
@@ -91,4 +95,26 @@ setInterval(async () => {
     }
 }, 15 * 60 * 1000);
 
+setInterval(async () => {
+    try {
+        const now = new Date();
+        const in24h = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+        const closeing = await Quiz.findAll({where: { isPublished: true, reminderSent: false, closesAt: { [Op.between]: [now, in24h] }}});
+        for (const q of closeing) {
+            const course = await Course.findByPk(a.courseId);
+            if (!course) continue;
+            const students = await course.getUsers({
+                attributes: ['id'], through: {where: {status: 'approved'}}, joinTableAttributes: []
+            });
+            const finished = await QuizAttempt.findAll({where: {quizId: a.id, status: 'submitted'}, attributes: ['studentId'] });
+            const done = new Set(submitted.map((s) => s.studentId));
+            await notifyUser(students.map((s) => s.id).filter((id) => !done.has(id)), {
+                type: 'quiz', message: `"Quiz ${q.title}" in${course.title} closes ${new Date(q.closesAt).toLocaleString()}`, link: `/student/course/${course.id}/quizzes`
+            });
+            await a.update({reminderSent: true});
+        }
+    } catch (e) {
+        console.error("Quiz reminder job failed: ", e);
+    }
+}, 15 * 60 * 1000);
 

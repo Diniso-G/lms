@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import axios from "axios";
 import '../styles/app.css';
+import '../components/ProgressBar';
+import ProgressBar from "../components/ProgressBar";
 
 
 function DashboardPg(){
@@ -14,6 +16,7 @@ function DashboardPg(){
     const [showDescription, setShowDescription] = useState({});
 
     const [pendingIds, setPendingIds] = useState([]);
+    const [progress, setProgress] = useState({});
 /*    const [showAssignments, setShowAssignments] = useState({});
     const [selectedFiles, setSelectedFiles] = useState({});
     const [mySubmission, setMySubmission] = useState({});
@@ -42,6 +45,12 @@ useEffect(() => {
         setEnrolledCourses(res.data);
     })
     .catch(err => console.error(err));
+}, [token]);
+
+useEffect(() => {
+    axios.get('http://localhost:5000/api/progress/my', {headers: {Authorization: `Bearer ${token}`}})
+        .then((res) => setProgress(Object.fromEntries(res.data.map((p) => [p.courseId, p]))))
+        .catch(() => {});
 }, [token]);
 
 const enrollCourse = async (courseId) => {
@@ -167,6 +176,8 @@ return (
                             <Link className="link-btn link-btn-outline" to={`/student/course/${course.id}/announcements`} state={{ courseTitle: course.title}}>
                                 Announcement
                             </Link>
+                            <ProgressBar percent={progress[course.id]?.percent} />
+                            {progress[course.id]?.overdue > 0 && <small>{progress[course.id].overdue} overdue</small>}
                         </div>
 
                         {/*

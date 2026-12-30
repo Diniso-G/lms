@@ -1,6 +1,6 @@
-const {ValidationError, STRING, where} = require('sequelize');
+const {ValidationError} = require('sequelize');
 const {sequelize, Course, Quiz, QuizQuestion, QuizOption, QuizAttempt, User, QuizAnswer, UserCourses } = require('../models');
-const { options } = require('../routes/quiz.routes');
+const { notifyUsers } = require('./notification.controller');
 const { text } = require('express');
 
 const MAX_QUESTIONS = 50;
@@ -188,6 +188,10 @@ exports.updateQuiz = async (req, res) => {
         const s = parseSettings(req.body);
         if (s.error) return res.status(400).json({message: s.error});
         
+        const oldClose = quiz.closesAt ? quiz.closesAt.getTime() : null;
+        const newClose = s.data.closesAt ? s.data.closesAt.getTime() : null;
+        if (oldClose !== newClose) s.data.reminderSent = false;
+
         let questions = null;
         if (req.body.questions !== undefined) {
             const attempted = (await QuizAttempt.count({where: {quizId: quiz.id} })) > 0;
@@ -233,6 +237,30 @@ exports.setPublished = async (req, res) => {
         }
 
         await quiz.update({isPublished: req.body.publish});
+
+        if (req.body.publish && !quiz.publishNotified) {
+            try {
+                const course = await Course.findByPk(quiz.courseId);
+                const students = await course.getUsers({
+                    attributes: ['id'],
+                    through: {where: {status: 'approved'}},
+                    joinTableAttributes: []
+                });
+                const when = quiz.opensAt && quiz.opensAt > new Date()
+                    ? ` (opens ${quiz.opensAt.toLocaleString()})`
+                    : quiz.closesAt ? ` (closes ${quiz.closesAt.toLocaleString()})` : '';
+
+                await notifyUsers(students.map((s) => s.id), {
+                    type: 'quiz',
+                    message: `New quiz "${quiz.title}" in ${course.title}${when}`,
+                    link: `/student/course/${course.id}/quizzes`
+                });
+                const closeSoon = quiz.closesAt && quiz.closesAt.getTime() - Date.now() < 24 * 60 * 60 * 1000;
+                await quiz.update({publishNotified: true, ...Course(closeSoon ? {reminderSent: true} : {}) });
+            } catch (e) {
+                console.error('Quiz publish notification failed:', e);
+            }
+        }
         res.json({isPublished: quiz.isPublished, message: quiz.isPublished ? 'Quiz published' : 'Quiz unpublished'});
     } catch (e) {
         handleError(res, e, 'setPublished');
@@ -473,6 +501,9 @@ exports.getAttempt = async (req, res) => {
         let {attempt} = found;
         const { quiz} = found;
 
+        if (!(await isEnrolled(req.me.id, quiz.courseId)))
+            return res.status(403).json({message: 'You are no longer enrolled in this course'});
+
         if (attempt.status === 'in_progress' && isExpired(attempt, quiz))
             attempt = await finalizeAttempt(attempt.id, quiz, attemptDeadline(attempt, quiz));
         if (!attempt) return res.status(404).json({message: 'Attempt not found'});
@@ -490,6 +521,9 @@ exports.saveAttempt = async (req, res) => {
         if (!found) return;
         
         const {attempt, quiz} = found;
+
+        if (!(await isEnrolled(req.me.id, quiz.courseId)))
+            return res.status(403).json({message: 'You are no longer enrolled in this course'});
 
         if (attempt.status !== 'in_progress') 
             return res.status(409).json({message: 'This attempt was already submitted', submitted: true});
@@ -522,6 +556,9 @@ exports.submitAttempt = async (req, res) => {
         if (!found) return;
 
         const {attempt, quiz} = found;
+
+        if (!(await isEnrolled(req.me.id, quiz.courseId)))
+            return res.status(403).json({message: 'You are no longer enrolled in this course'});
 
         if (attempt.status === 'submitted') 
             return res.json({attemptId: attempt.id, alreadySubmitted: true});

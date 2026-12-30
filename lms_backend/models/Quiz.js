@@ -32,6 +32,12 @@ const Quiz = sequelize.define('Quiz',{
         type: DataTypes.ENUM('after_submit', 'after_close', 'never'), allowNull: false, defaultValue: 'after_submit'
     },
     isPublished: {type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false
+    },
+    publishNotified: {
+        type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false
+    },
+    reminderSent: {
+        type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false
     }
 }, {tableName: 'Quizzes' });
 

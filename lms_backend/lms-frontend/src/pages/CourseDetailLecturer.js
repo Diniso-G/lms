@@ -192,6 +192,9 @@ function CourseDetailLecturer(){
                     <Link className="link-btn link-btn-outline" to={`/lecturer/course/${id}/quizzes`} state={{courseTitle: course.title}}>
                         Quizzes
                     </Link>
+                    <Link className="link-btn link-btn-outline" to={`/lecturer/course/${id}/progress`} state={{courseTitle: course.title}}>
+                        Progress
+                    </Link>
                 </div>
             </div>
 

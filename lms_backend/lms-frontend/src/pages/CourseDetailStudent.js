@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import axios from "axios";
 import '../styles/app.css';
+import ProgressBar from "../components/ProgressBar";
 
 
 function CourseDetailStudent(){
@@ -11,6 +12,7 @@ function CourseDetailStudent(){
 
     const [course, setCourse] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [prog, setProg] = useState(null);
         
     useEffect(() => {
     axios.get(`http://localhost:5000/api/courses/enrolled/my`, {
@@ -25,6 +27,16 @@ function CourseDetailStudent(){
             console.error(err);
             setLoading(false);
         });
+    }, [id, token]);
+
+    useEffect(() => {
+    axios.get(`http://localhost:5000/api/progress/courses/${id}/me`, {
+        headers: {Authorization: `Bearer ${token}`}
+        })
+        .then(res => {
+            setProg(res.data)
+        })
+        .catch(() => {});
     }, [id, token]);
 
     const unenroll = async () => {
@@ -67,6 +79,32 @@ function CourseDetailStudent(){
             <p>{course.description}</p>
             <p>Lecturer: {' '}
                 {course.lecturer ? <Link to={`/profile/${course.lecturer.id}`}>{course.lecturer.name}</Link> : 'Not assigned yet'}</p>
+            
+            {prog && (
+                <>
+                    <h2>Your Progress</h2>
+                    <ProgressBar percent={prog.progress.percent} />
+                    <p>
+                        {prog.progress.done} of {prog.progress.total} tasks done
+                        {prog.progress.overdue > 0 && ` - ${prog.progress.overdue} overdue`}
+                    </p>
+                    <ul>
+                        {prog.assignments.map((a) => (
+                            <li key={`a${a.id}`}>
+                                {{ done: '1', late: '1 (late)', overdue: 'X overdue', pending: '...'}[a.status]} Assignment: {a.title}
+                                {a.dueDate && <small> - due {new Date(a.dueDate).toLocaleDateString()}</small>}
+                            </li>
+                        ))}
+                        {prog.quizzes.map((q) => (
+                            <li key={`q$Pq.id}`}>
+                                {{ done: '1', missed: 'X missed', upcoming: '... not open yet', pending: '...'}[q.status]} Quiz: {q.title}
+                                {q.bestPercent !== null && <small> - best {q.bestPercent}%</small>}
+                            </li>
+                        ))}
+                    </ul>
+                </>
+            )}
+            
             <h2>Course Document</h2>
             {course.documentPath ? (
                 <p><a href = 
