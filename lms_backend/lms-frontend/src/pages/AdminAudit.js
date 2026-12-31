@@ -20,7 +20,8 @@ function AdminAudit(){
         setLoading(true);
         const params = {page, limit: 25};
         Object.entries(applied).forEach(([k, v]) => { if (v) params[k] = v;});
-    axios.get(`http://localhost:5000/api/admin/audit`, {
+        
+        axios.get(`http://localhost:5000/api/admin/audit`, {
         headers: {Authorization: `Bearer ${token}`}, params
         })
         .then(res => {
@@ -38,7 +39,7 @@ function AdminAudit(){
 
     return (
         <div className="dashboard page-enter">
-            <Link className="back-link" to="/dashboard">&larr; Back to dashboard</Link>
+            <Link className="back-link" to="/admin-dashboard">&larr; Back to dashboard</Link>
             <h1>Audit log</h1>
             
             <form onSubmit={apply} style={{display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end'}}>

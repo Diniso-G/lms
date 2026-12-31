@@ -41,7 +41,7 @@ app.use('/api/notifications', notr);
 app.use('/api/quizzes', qiz);
 
 app.use('/api/progress', progress);
-app.use('/api/preports', reports);
+app.use('/api/reports', reports);
 app.use('/api/calendar', cal);
 
 app.get('/', (req, res) => {
@@ -105,17 +105,17 @@ setInterval(async () => {
         const in24h = new Date(now.getTime() + 24 * 60 * 60 * 1000);
         const closeing = await Quiz.findAll({where: { isPublished: true, reminderSent: false, closesAt: { [Op.between]: [now, in24h] }}});
         for (const q of closeing) {
-            const course = await Course.findByPk(a.courseId);
+            const course = await Course.findByPk(q.courseId);
             if (!course) continue;
             const students = await course.getUsers({
                 attributes: ['id'], through: {where: {status: 'approved'}}, joinTableAttributes: []
             });
-            const finished = await QuizAttempt.findAll({where: {quizId: a.id, status: 'submitted'}, attributes: ['studentId'] });
-            const done = new Set(submitted.map((s) => s.studentId));
+            const finished = await QuizAttempt.findAll({where: {quizId: q.id, status: 'submitted'}, attributes: ['studentId'] });
+            const done = new Set(finished.map((s) => s.studentId));
             await notifyUser(students.map((s) => s.id).filter((id) => !done.has(id)), {
                 type: 'quiz', message: `"Quiz ${q.title}" in${course.title} closes ${new Date(q.closesAt).toLocaleString()}`, link: `/student/course/${course.id}/quizzes`
             });
-            await a.update({reminderSent: true});
+            await q.update({reminderSent: true});
         }
     } catch (e) {
         console.error("Quiz reminder job failed: ", e);

@@ -194,7 +194,7 @@ exports.deleteCourse = async (req, res) => {
 
 
 const ADMIN_EDITABLE = ['name', 'bio', 'phone', 'location', 'dateOfBirth', 'studentNumber', 'program', 'yearOfStudy', 'department', 'title', 'officeHours', 'subjects', 'isActive'];
-const isHttpUrl = (s) => s === '' || /^https?:\/\/\S+$/i.test(s);
+//const isHttpUrl = (s) => s === '' || /^https?:\/\/\S+$/i.test(s);
 
 exports.updateUserDetails = async (req, res) => {
     try {
@@ -212,7 +212,7 @@ exports.updateUserDetails = async (req, res) => {
 
         if (updates.studentNumber !== undefined) {
             const num = updates.studentNumber === null ? '' : String(updates.studentNumber).trim();
-            if (num && user.role !== 'studemt')
+            if (num && user.role !== 'student')
                 return res.status(400).json({message: 'Student numbers can only be assigned to students'});
             if (num) {
                 const taken = await User.findOne({where: {studentNumber: num, id: { [Op.ne]: id}}});

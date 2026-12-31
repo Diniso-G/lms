@@ -70,6 +70,36 @@ function NotificationBell() {
     const timer = setInterval(load, 30000);
     return () => clearInterval(timer);
   }, [location.pathname]);
+  /*
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        if (active) setCount(0);
+        return;
+      }
+      try {
+        const res = axios.get('http://localhost:5000/api/notifications/unread-count', 
+          {
+            headers: {Authorization: `Bearer ${token}`}
+          }
+    
+        );
+        if (active) {
+          setCount(res.data.count || 0);
+        } 
+      } catch (error) {
+        console.error('Failed to load notification count:', error.message);
+      }
+    };
+    load();
+    const timer = setInterval(load, 30000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [location.pathname])*/
 
   return (
     <NavLink to='/notifications' className={({isActive}) => isActive ? 'active' : ''}>
@@ -133,7 +163,7 @@ function FootBar() {
   return (
     <nav className='footer'>
       <div className='footer-legal'>
-        <p class="footer-copyright">&copy; 2026 Edify LMS. All rights reserved</p>
+        <p className="footer-copyright">&copy; 2026 Edify LMS. All rights reserved</p>
         <a href='/termsandconditions.html' target='_blank' rel='noopener noreferrer' className="t-and-c">Terms and Conditions</a> {/*make the pages with terms and conditions and privacy policy */}
         <a href='/privacypolicy.html' target='_blank' rel='noopener noreferrer' className="privacy">Privacy Policy</a>
       </div>
@@ -150,7 +180,7 @@ function FootBar() {
 function App(){
   //const token = localStorage.getItem('token');
     return ( 
-    <Router>
+    <Router future={{ v7_relativeSplatPath: true}}>
       <div className='app-layout'>
         <video autoPlay muted loop playsInline className='background-video'>
         <source src='/videos/welcome-bg.mp4' type='video/mp4'/>

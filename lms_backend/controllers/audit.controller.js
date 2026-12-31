@@ -16,7 +16,7 @@ exports.logAction = async (req, {action, targetType = null, targetId = null, sum
             action,
             targetType,
             targetId,
-            summary: String(summary).slice(onabort, 500),
+            summary: String(summary).slice(0, 500),
             details: json && json.length <= 5000 ? json : null,
             ip: req.ip ? String(req.ip).slice(0, 45) : null
         });

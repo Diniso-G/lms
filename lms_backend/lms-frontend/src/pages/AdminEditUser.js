@@ -21,10 +21,10 @@ function AdminEditUser(){
     })
     .then(res => {
         setUser(res.data);
-        setForm({ ...res.data, subjectText: (res.data.subjects || []).join(', ')});
+        setForm({ ...res.data, subjectsText: (res.data.subjects || []).join(', ')});
     })
     .catch(err => {
-        setStatus({type: 'error', text: err.response?.data?.error || 'Could not load users'})
+        setStatus({type: 'error', text: err.response?.data?.error || 'Could not load user'})
     })
     .finally(() => setLoading(false));
 }, [id, token]);
@@ -36,7 +36,14 @@ const save = async (e) => {
     setSaving(true);
     setStatus({type: '', text: ''});
 
-    const payload = {name: form.name, bio: form.bio, phone: form.phone, location: form.location, dateOfBirth: form.dateOfBirth, isActive: !form.isActive};
+    const payload = {
+        name: form.name, 
+        bio: form.bio, 
+        phone: form.phone, 
+        location: form.location, 
+        dateOfBirth: form.dateOfBirth, 
+        isActive: !!form.isActive
+    };
 
     if (user.role === 'student') {
         payload.studentNumber = form.studentNumber || '';
@@ -47,7 +54,7 @@ const save = async (e) => {
         payload.title = form.title;
         payload.department = form.department;
         payload.officeHours = form.officeHours;
-        payload.subjects = (form.subjectText || '').split(',').map((s) => s.trim()).filter(Boolean);
+        payload.subjects = (form.subjectsText || '').split(',').map((s) => s.trim()).filter(Boolean);
     }
 
     try {
@@ -55,7 +62,7 @@ const save = async (e) => {
         setUser({...user, ...res.data});
         setStatus({type: 'success', text: 'User updated'});
     } catch (e) {
-        setStatus({type: 'error', text: e.response?.data?.message || e.response?.data?.error || 'Upload failed'});
+        setStatus({type: 'error', text: e.response?.data?.message || e.response?.data?.error || 'Update failed'});
     } finally {
         setSaving(false);
     }
@@ -124,7 +131,7 @@ return (
                         <input name="officeHours" value={form.officeHour || ''} onChange={onChange} />
                     </label>
                     <label>Subjects (comma separated)
-                        <input name="subjectText" value={form.subjectText || ''} onChange={onChange}/>
+                        <input name="subjectsText" value={form.subjectsText || ''} onChange={onChange}/>
                     </label>
                 </>
             )}

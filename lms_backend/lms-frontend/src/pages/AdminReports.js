@@ -29,12 +29,12 @@ function AdminReports(){
     if (error) return <div className="dashboard page-enter"><p>{error}</p></div>;
     if (!data) return <p>Loading...</p>;
 
-    const {users, totals, activity, registrations, courses} = data;
+    const { users, totals, activity, registrations, courses} = data;
     const maxReg = Math.max(1, ...registrations.map((r) => r.count));
 
     return (
         <div className="dashboard page-enter">
-            <Link className="back-link" to="/dashboard">&larr; Back to dashboard</Link>
+            <Link className="back-link" to="/admin-dashboard">&larr; Back to dashboard</Link>
             <h1>Reports</h1>
             
             <p><small>Generated {new Date(data.generatedAt).toLocaleString()}</small></p>

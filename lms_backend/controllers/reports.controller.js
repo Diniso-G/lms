@@ -84,7 +84,7 @@ const buildOverview = async () => {
 
     const [registrations] = await sequelize.query(
         "SELECT DATE_FORMAT(createdAt, '%Y-%m') AS month, COUNT(*) AS count FROM Users " +
-        "WHERE createdAt >= DATE_SUB(CUREDATE(), INTERVAL 6 MONTH) GROUP BY month ORDER BY month"
+        "WHERE createdAt >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH) GROUP BY month ORDER BY month"
     );
 
     const [assignmentsCount, quizzesCount, submissionsCount, attemptsCount] = await Promise.all([
@@ -96,7 +96,7 @@ const buildOverview = async () => {
 
     return {
         generatedAt: new Date().toISOString(),
-        user: {students, lecturers, admins, inactive},
+        users: {students, lecturers, admins, inactive},
         totals: {
             courses: courses.length,
             enrollments: sum(Object.values(approved).map((a) => a.length)),
