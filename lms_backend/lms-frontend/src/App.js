@@ -32,6 +32,7 @@ import QuizResult from './pages/QuizResult.js';
 import CourseProgressLecturer from './pages/CourseProgressLecturer.js';
 import AdminAudit from './pages/AdminAudit.js';
 import AdminReports from './pages/AdminReports.js';
+import CalendarPage from './pages/CalendarPage.js';
 
 import './styles/app.css';
 import axios from 'axios';
@@ -102,6 +103,7 @@ function Navbar(){
       {role && (
         <>
           <NavLink to='/profile' className={({isActive}) => isActive ? 'active' : ''}>Profile</NavLink>
+          <NavLink to='/calendar' className={({isActive}) => isActive ? 'active' : ''}>Calendar</NavLink>
           <NotificationBell />
         </>
       )}
@@ -179,6 +181,7 @@ function App(){
           <Route path='/lecturer/course/:id/progress' element={<CourseProgressLecturer/>}/>
           <Route path='/admin/audit' element={<AdminAudit/>}/>
           <Route path='/admin/reports' element={<AdminReports/>}/>
+          <Route path='/calendar' element={<CalendarPage/>}/>
         </Routes>
       </div>
       <FootBar />

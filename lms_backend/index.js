@@ -18,6 +18,7 @@ const qiz = require('./routes/quiz.routes');
 
 const progress = require('./routes/progress.routes');
 const reports = require('./routes/reports.routes');
+const cal = require('./routes/calendar.routes');
 
 const path = require('path');
 
@@ -41,6 +42,7 @@ app.use('/api/quizzes', qiz);
 
 app.use('/api/progress', progress);
 app.use('/api/preports', reports);
+app.use('/api/calendar', cal);
 
 app.get('/', (req, res) => {
     res.send('LMS API running');
