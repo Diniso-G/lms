@@ -1,6 +1,8 @@
 import React, {useEffect, useState} from "react";
 import {Link} from "react-router-dom";
 import axios from 'axios';
+
+import Pagination from '../components/Pagination';
 import '../styles/app.css';
 
 function AdminUsers(){
@@ -10,20 +12,33 @@ function AdminUsers(){
     const [loading, setLoading] = useState(true);
 
     const [showUsers, setShowUsers] = useState(false);
+    const [page, setPage] = useState(1);
+    const [pages, setPages] = useState(1);
+    const [total, setTotal] = useState(0);
+    const [search, setSearch] = useState('');
+    const [searchInput, setSearchInput] = useState('');
+    const [roleFilter, setRoleFilter] = useState('');
+    const [reloadKey, setReloadKey] = useState(0);
+    const [fetching, setFetching] = useState(false);
     
     useEffect(() => {
+        setFetching(true);
     axios.get("http://localhost:5000/api/admin/users", {
-        headers: {Authorization: `Bearer ${token}`}
+        headers: {Authorization: `Bearer ${token}`},
+        params: {page, limit: 10, search, role: roleFilter}
     })
     .then(res => {
-        setUsers(res.data);
-        setLoading(false);
+        if (res.data.users.length === 0 && page > 1) {setPage(page - 1); return;}
+        setUsers(res.data.users);
+        setPages(res.data.pages);
+        setTotal(res.data.total);
     })
     .catch(err => {
-        console.error('Error fetching courses:', err);
-        setLoading(false);
+        console.error('Error fetching users:', err);
+    })
+    .finally(() => {setLoading(false); setFetching(false);  
     });
-}, [token]);
+}, [token, page, search, roleFilter, reloadKey]);
 
 const deleteUser = (userId) => {
     if (!window.confirm('Are you sure you want to delete this user?')) return;
@@ -32,7 +47,8 @@ const deleteUser = (userId) => {
     })
     .then(() => {
         alert('User deleted');
-        setUsers(users.filter((user) => user.id !== userId));
+        setReloadKey((k) => k + 1);
+        //setUsers(users.filter((user) => user.id !== userId));
     })
     .catch((err) => {
         alert(err.response?.data?.message || "Failed to delete user")
@@ -65,8 +81,24 @@ return (
             {showUsers ? "Hide Users":"Show Users"}
         </button>
         { showUsers && ( <>
+        <form onSubmit={(e) => {
+            e.preventDefault();
+            setPage(1);
+            setSearch(searchInput.trim());}}
+            style={{display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', margin: '12px'}}>
+                <input value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder="Search name or email" />
+                <select value={roleFilter} onChange={(e) => {setPage(1); setRoleFilter(e.target.value);}}>
+                    <option value="">All roles</option>   
+                    <option value="student">Students</option>   
+                    <option value="lecturer">Lecturers</option>   
+                    <option value="admin">Admins</option>    
+                </select> 
+                <button className="btn btn-desc" type="submit">Search</button>
+                {fetching && <small>Updating...</small>}
+            </form>
+
         {users.length === 0 ? (
-            <p>No users yet</p>
+            <p>No users found</p>
         ) : (
             <ul className="user-list">
                 {users.map(user => (
@@ -117,6 +149,7 @@ return (
                 ))}
             </ul>
         )}
+        <Pagination page={page} pages={pages} total={total} onChange={setPage} />
         </>
     )}
     </div>

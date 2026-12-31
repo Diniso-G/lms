@@ -7,13 +7,31 @@ const { logAction } = require('./audit.controller');
 
 exports.getAllUsers = async (req, res) => {
     try {
-        if (req.user.role !== 'admin'){
-            return res.status(403).json({message: 'Access denied'});
+        const attributes = ['id', 'name', 'email', 'role', 'isActive', 'studentNumber'];
+
+       // if (req.user.role !== 'admin'){
+         //   return res.status(403).json({message: 'Access denied'});
+        //}
+        if (req.query.page === undefined)
+            return res.status(200).json(await User.findAll({attributes}));
+
+        //const users = await User.findAll({
+          //  attributes: ['id', 'name', 'email', 'role']
+        //});
+        const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+        const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 100);
+        const where = {};
+
+        if (['student', 'lecturer', 'admin'].includes(req.query.role)) where.role = req.query.role;
+        if (req.query.search) {
+            const s = String(req.query.search).slice(0, 100).replace(/[\\%_]/g, '\\$&');
+            where[Op.or] = [{name: {[Op.like]: `%${s}%`}}, {email: {[Op.like]: `%${s}%`}}];
         }
-        const users = await User.findAll({
-            attributes: ['id', 'name', 'email', 'role']
+
+        const {rows, count} = await User.findAndCountAll({
+            where, attributes, order: [['name', 'ASC'], ['id', 'ASC']], limit, offset: (page - 1) * limit
         });
-        res.status(200).json(users);
+        res.status(200).json({users: rows, total: count, page, pages: Math.max(Math.ceil(count / limit), 1)});
     } catch (err){
         console.error('Error fetching error', err);
         res.status(500).json({message: 'Server error'});

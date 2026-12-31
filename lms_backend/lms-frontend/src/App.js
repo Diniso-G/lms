@@ -78,6 +78,23 @@ function NotificationBell() {
   );
 }
 
+function ThemeToggle(){
+  const [theme, setTheme] = useState(document.documentElement.getAttribute('data-theme') || 'light');
+  const toggle = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try {localStorage.setItem('theme', next); } catch {}
+    setTheme(next);
+  };
+
+  return (
+    <button type='button' className='theme-toggle' onClick={toggle}
+      aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} title='Toggle dark mode'>
+        {theme === 'dark' ? 'sun' : 'moon'}
+      </button>
+  );
+}
+
 function Navbar(){
   const [role, setRole] = useState(localStorage.getItem('role'));
   useEffect(() => {
@@ -107,6 +124,7 @@ function Navbar(){
           <NotificationBell />
         </>
       )}
+      <ThemeToggle />
     </nav>
   );
 }
