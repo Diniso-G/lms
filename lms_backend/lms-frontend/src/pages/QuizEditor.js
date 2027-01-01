@@ -170,8 +170,10 @@ function QuizEditor(){
                                 <textarea placeholder="Question text" value={q.text} onChange={(e) => updateQuestion(qi, {text: e.target.value})} maxLength={1000} />
                                 {q.options.map((o, oi) => (
                                     <div key={oi}>
-                                        <input type="radio" name={`correct-${qi}`} checked={o.isCorrect} onChange={() => setCorrect(qi, oi)} title="Mark as the correct answer" />
-                                        <input placeholder={`Option ${oi + 1}`} value={o.text} onChange={(e) => updateOption(qi, oi, {text: e.target.value})} maxLength={500} />
+                                        <input type="radio" name={`correct-${qi}`} checked={o.isCorrect} 
+                                            onChange={() => setCorrect(qi, oi)} title="Mark as the correct answer" />
+                                        <textarea placeholder={`Option ${oi + 1}`} value={o.text} 
+                                            onChange={(e) => updateOption(qi, oi, {text: e.target.value})} maxLength={500} rows={3} style={{width: '100%', minHeight: '80px', padding: '10px', resize: 'vertical', boxSizing: 'border-box'}}/>
                                         {q.options.length > 2 && (
                                             <button type="button" onClick={() => removeOption(qi, oi)}>X</button>
                                         )}

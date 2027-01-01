@@ -37,19 +37,19 @@ const computeProgress =  async (courseStudents) => {
 
     for (const courseId of courseIds) {
         const cA = assignments.filter((a) => a.courseId === courseId);
-        const cQ = quizzes.filter((q) => q.courseId === q.courseId);
+        const cQ = quizzes.filter((q) => q.courseId === courseId);
         result[courseId].totals = {assignments: cA.length, quizzes: cQ.length};
 
         for (const sid of courseStudents[courseId]) {
             let aDone = 0, late = 0, overdue = 0, qDone = 0, pctSum = 0;
             for (const a of cA) {
-                const k = `${a.id}:{sid}`;
+                const k = `${a.id}:${sid}`;
                 if (submitted.has(k)) { aDone++; if (submitted.get(k)) late++;}
                 else if (a.dueDate && a.dueDate < now) overdue++;
             }
 
             for (const q of cQ) {
-                const k = `${q.id}:{sid}`;
+                const k = `${q.id}:${sid}`;
                 if (bestQuiz.has(k)) { qDone++; pctSum += bestQuiz.get(k)}
                 else if (q.closesAt && q.closesAt < now) overdue++;
             }

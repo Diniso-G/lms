@@ -30,7 +30,7 @@ function QuizResult(){
     const retry = async () => {
         try {
             const res = await axios.post(`http://localhost:5000/api/quizzes/${data.quiz.id}/start`, {}, {headers: {Authorization: `Bearer ${token}`}});
-            navigate(`/student/quizzes/attempts.${res.data.attemptId}`);
+            navigate(`/student/quizzes/attempts/${res.data.attemptId}`);
         } catch (e) {
             alert(e.response?.data?.message || 'Could not start the quiz');
         } 

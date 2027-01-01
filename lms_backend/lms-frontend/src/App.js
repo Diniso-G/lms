@@ -161,7 +161,7 @@ function Navbar(){
 
 function FootBar() {
   return (
-    <nav className='footer'>
+    <nav className='footer'style={{fontSize: '13px'}}>
       <div className='footer-legal'>
         <p className="footer-copyright">&copy; 2026 Edify LMS. All rights reserved</p>
         <a href='/termsandconditions.html' target='_blank' rel='noopener noreferrer' className="t-and-c">Terms and Conditions</a> {/*make the pages with terms and conditions and privacy policy */}

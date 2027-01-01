@@ -258,7 +258,7 @@ exports.setPublished = async (req, res) => {
                     link: `/student/course/${course.id}/quizzes`
                 });
                 const closeSoon = quiz.closesAt && quiz.closesAt.getTime() - Date.now() < 24 * 60 * 60 * 1000;
-                await quiz.update({publishNotified: true, ...Course(closeSoon ? {reminderSent: true} : {}) });
+                await quiz.update({publishNotified: true, ...(closeSoon ? {reminderSent: true} : {}) });
             } catch (e) {
                 console.error('Quiz publish notification failed:', e);
             }
@@ -326,7 +326,7 @@ const finalizeAttempt = async (attemptId, quiz, endedAt = new Date()) => {
     if (!attempt || attempt.status === 'submitted') return attempt;
 
     const questions = await loadQuestionsWithKey(quiz.id);
-    const answers = await QuizAnswer.findAll({where: attemptId});
+    const answers = await QuizAnswer.findAll({where: {attemptId}});
     const chosen = Object.fromEntries(answers.map((a) => [a.questionId, a.optionId]));
 
     let score = 0;
@@ -336,6 +336,7 @@ const finalizeAttempt = async (attemptId, quiz, endedAt = new Date()) => {
         const correct = q.options.find((o) => o.isCorrect);
         if (correct && chosen[q.id] === correct.id) score += q.points;
     }
+
     await QuizAttempt.update({status: 'submitted', submittedAt: endedAt, score, maxScore}, {where: {id: attemptId, status: 'in_progress'}} );
     return QuizAttempt.findByPk(attemptId);    
 };

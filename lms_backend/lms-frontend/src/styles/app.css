@@ -24,6 +24,10 @@
     --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
     --shadow-lg: 0 12px 40px rgba(0,0,0,0.10);
 
+    --space-tight: 0.3rem;
+    --space-normal: 0.7rem;
+    --line: 1.4;
+
 }
 
 html, body, #root {
@@ -31,6 +35,7 @@ html, body, #root {
     height: 100%;
     margin: 0;
     padding: 0;
+    line-height: var(--line);
 }
 /*Welcome*/
 .welcome-section, .assignment-section, .submission-section, .announcement-section{
@@ -71,7 +76,7 @@ html, body, #root {
 .welcome-title strong {
     font-style: normal;
     font-weight: 400;
-    color: #6ee7b7;
+    color: var(--brand-mid);
 }
 
 .welcome-subtitle {
@@ -874,7 +879,7 @@ form p {
     --bg-base: #8a8988;
     --bg-surface: #6e6e6e;
     --bg-subtle: #797877;
-    --ink-primary: #2a0132;
+    --ink-primary: #c7adcc;
     --ink-secondary: #4b4b49;
     --ink-muted: #8c8a89;
     --brand: #0a012d;
@@ -965,3 +970,25 @@ img {max-width: 100%; height: auto;}
     input, select, textarea {font-size: 16px;}
     button, .btn, .link-btn {min-height: 40px;}
 }
+
+:root { --video-dim: 0.45;}
+:root[data-theme='dark'] { --video-dim: 0.82;}
+
+.video-overlay {background: rgba(0, 0, 0, var(--video-dim)); transition: background .3s;}
+:root[data-theme="dark"] .background-video {filter: brightness(.6) saturate(.85);}
+
+.container p, .container li, .container label, .container small
+.container span { line-height: var(--line);}
+.container p {margin: 0 0 var(--space-tight);}
+.container h1 {margin: 0 0 var(--space-normal); line-height: 1.2;}
+.container h2, .container h3 {margin-top: var(--space-normal) 0 var(--space-tight); line-height: 1.25; }
+
+.container ul, .container ol {margin: var(--space-tight) 0;}
+.container li {margin-bottom: 0.2rem;}
+.user-item {padding: 0.6rem 0.9rem; margin-bottom: var(--space-tight);}
+.detail-header {margin-bottom: var(--space-normal);}
+.course-l p, .course-right p, .assignment-column {margin: 0;}
+.container label {display: block; margin-bottom: 0.5rem;}
+.container input, .container textarea, .container select {margin-top: 0.15rem; margin-bottom: 0.4rem;}
+.container fieldset {margin-bottom: var(--space-normal); padding: 0.5rem 0.75rem;}
+.container button, .container .btn, .container .link-btn {margin-bottom: 0.3rem;}
