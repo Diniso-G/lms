@@ -7,20 +7,27 @@ This project demonstrates full-stack development, REST APIs, authentication, dat
 
 ### Student
 - View all available courses in the system
-- Enroll and uneroll from available courses
+- Enroll in courses (instantly, or by request if the course needs approval), uneroll and see available course details
 - View enrolled courses
 - Access course documents uploaded by lecturer
 - Secure access through JWT authentication
 - View announcements posted by the lecturer
 - View assignments for enrolled courses, submit/resubmit work and view grades and feedback once graded
 - Get assignments and upload submission and view grading
+- View assignments with deadlines, submit work, and see whether a submission was marked late
+- Take timed mutiple choice quizzes and see instant results
+- Track progress per course with a progress bar, and in-app notifications
+- Profile page with photo, personal details, and password change
 
 ### Lecturer
 - Create, edit and delete their own courses
 - Upload and view course documents
-- Create Assignments, view student submissions and assign grades with feedback
+- Create Assignments, view student submissions and assign grades with feedback and quizzes
 - View the list of documents enrolled in their courses
 - Post and delete anooucnements per course
+- Approve or reject enrollment requests, set course capacity
+- See class progress and quiz results with per-question statistics download reports
+- Profile with title, department, office Hours and subjects
 
 ### Administrator
 - View all system users
@@ -30,9 +37,16 @@ This project demonstrates full-stack development, REST APIs, authentication, dat
 - Delete courses
 - Delete/remove users
 - View system-wide stats such as total users, total courses, total enrollments and total submissions
+- Manage users details: add/edit student number, activate/deactivate
+- Audit log of admin actions
+- System-wide reports with CSV export
 
+### Everyone
+- Forgot-password by email, dark mode, mobile friendly layout
 
-## User Profiles
+## How the features Work
+
+### User Profiles
 Every user (student, lecturer, admin) has a profile page at `/profile` where they can view and edit their details, upload a profile photo, and see their courses.
 
 - View and edit personal details: name, bio, phone, location, date of birth, social links

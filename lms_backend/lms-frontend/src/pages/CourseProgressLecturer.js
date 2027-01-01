@@ -32,7 +32,7 @@ function CourseProgressLecturer(){
 
     return (
         <div className="dashboard page-enter">
-            <Link className="back-link" to="/dashboard">&larr; Back to course</Link>
+            <Link className="back-link" to={`/lecturer/course/${id}`}>&larr; Back to course</Link>
             <h1>Progress: {course.title}</h1>
             <p>
                 Students: <strong>{summary.students}</strong> - Average: <strong>{summary.average === null ? '-' : `${summary.average}%`}</strong> -

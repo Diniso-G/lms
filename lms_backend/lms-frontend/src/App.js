@@ -120,7 +120,7 @@ function ThemeToggle(){
   return (
     <button type='button' className='theme-toggle' onClick={toggle}
       aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} title='Toggle dark mode'>
-        {theme === 'dark' ? 'sun' : 'moon'}
+        {theme === 'dark' ? 'night' : 'day'}
       </button>
   );
 }

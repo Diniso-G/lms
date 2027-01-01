@@ -868,23 +868,28 @@ form p {
     --danger-soft: rgba(220, 38, 38, 0.10);
 }
 
+
 :root[data-theme="dark"] {
     color-scheme: dark;
-    --bg-base: #0e1511;
-    --bg-surface: #17211b;
-    --bg-subtle: #1f2c25;
-    --ink-primary: #ecefe9;
-    --ink-secondary: #aab4ad;
-    --ink-muted: #78837c;
-    --brand: #2a6347;
-    --brand-light: #1c2e24;
-    --brand-mid: #3f9468;
-    --accent: #e08a4d;
-    --border: rgba(255, 255, 255, 0.08);
-    --border-md: rgba(255, 255, 255, 0.16);
-    --shadow-sm: 0 1px 3px rgba(0,0,0,0.5);
-    --shadow-md: 0 4px 16px rgba(0,0,0,0.5);
-    --shadow-lg: 0 12px 40px rgba(0,0,0,0.6);
+    --bg-base: #8a8988;
+    --bg-surface: #6e6e6e;
+    --bg-subtle: #797877;
+    --ink-primary: #2a0132;
+    --ink-secondary: #4b4b49;
+    --ink-muted: #8c8a89;
+    --brand: #0a012d;
+    --brand-light: #291e64;
+    --brand-mid: #0c0339;
+    --accent: #501148;
+    --border: rgba(96, 33, 88, 0.08);
+    --border-md: rgba(38, 2, 2, 0.14);
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 16px;
+    --radius-xl: 24px;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
+    --shadow-lg: 0 12px 40px rgba(0,0,0,0.10);
     --ok: #4ade80;
     --danger: #f87171;
     --info: #60a5fa;

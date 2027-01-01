@@ -115,8 +115,8 @@ exports.getMyCourseDetail = async (req, res) => {
             where: {courseId}, attributes: ['id', 'title', 'dueDate'], order: [['dueDate', 'ASC'], ['id', 'ASC']]
         });
 
-        const subs = async.length ? await Submission.findAll({
-            where: {assignmentId: assignments.map((a) => a.id), studentId: req.me.id}, attributes: ['asignmentId', 'isLate']
+        const subs = assignments.length ? await Submission.findAll({
+            where: {assignmentId: assignments.map((a) => a.id), studentId: req.me.id}, attributes: ['assignmentId', 'isLate']
         }) : [];
 
         const subMap = new Map();
@@ -143,9 +143,9 @@ exports.getMyCourseDetail = async (req, res) => {
                 status: subMap.has(a.id) ? (subMap.get(a.id) ? 'late' : 'done') : a.dueDate && a.dueDate < now ? 'overdue' : 'pending'
             })),
             quizzes: quizzes.map((q) => ({
-                id: a.id, title: a.title, closesAt: a.closesAt,
+                id: q.id, title: q.title, closesAt: q.closesAt,
                 bestPercent: best.has(q.id) ? best.get(q.id) : null,
-                status: best.has(a.id) ? 'done' : q.closesAt && q.closesAt < now ? 'missed' : q.opensAt && q.opensAt > now ? 'upcoming' : 'pending'
+                status: best.has(q.id) ? 'done' : q.closesAt && q.closesAt < now ? 'missed' : q.opensAt && q.opensAt > now ? 'upcoming' : 'pending'
             }))
         });
     } catch (e) {

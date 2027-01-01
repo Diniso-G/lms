@@ -30,13 +30,15 @@ function CourseDetailStudent(){
     }, [id, token]);
 
     useEffect(() => {
-    axios.get(`http://localhost:5000/api/progress/courses/${id}/me`, {
+    axios.get(`http://localhost:5000/api/progress/course/${id}/me`, {
         headers: {Authorization: `Bearer ${token}`}
         })
         .then(res => {
             setProg(res.data)
         })
-        .catch(() => {});
+        .catch((e) => {
+            console.error("PROGRESS ERROR:", e.response?.data || e);
+        });
     }, [id, token]);
 
     const unenroll = async () => {
@@ -78,7 +80,7 @@ function CourseDetailStudent(){
     
             <p>{course.description}</p>
             <p>Lecturer: {' '}
-                {course.lecturer ? <Link to={`/profile/${course.lecturer.id}`}>{course.lecturer.name}</Link> : 'Not assigned yet'}</p>
+            {course.lecturer ? <Link to={`/profile/${course.lecturer.id}`}>{course.lecturer.name}</Link> : 'Not assigned yet'}</p>
             
             {prog && (
                 <>
@@ -96,7 +98,7 @@ function CourseDetailStudent(){
                             </li>
                         ))}
                         {prog.quizzes.map((q) => (
-                            <li key={`q$Pq.id}`}>
+                            <li key={`q${q.id}`}>
                                 {{ done: '1', missed: 'X missed', upcoming: '... not open yet', pending: '...'}[q.status]} Quiz: {q.title}
                                 {q.bestPercent !== null && <small> - best {q.bestPercent}%</small>}
                             </li>
@@ -104,7 +106,7 @@ function CourseDetailStudent(){
                     </ul>
                 </>
             )}
-            
+                        
             <h2>Course Document</h2>
             {course.documentPath ? (
                 <p><a href = 

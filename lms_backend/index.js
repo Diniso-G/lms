@@ -73,7 +73,7 @@ sequelize.authenticate()
 
 const {Op} = require('sequelize');
 const {Assignment, Course, Submission, Quiz, QuizAttempt} = require('./models');
-const {notifyUser} = require('./controllers/notification.controller');
+const {notifyUsers} = require('./controllers/notification.controller');
 const { type } = require('os');
 
 setInterval(async () => {
@@ -89,8 +89,8 @@ setInterval(async () => {
             });
             const submitted = await Submission.findAll({where: {assignmentId: a.id}, attributes: ['studentId'] });
             const done = new Set(submitted.map((s) => s.studentId));
-            await notifyUser(students.map((s) => s.id).filter((id) => !done.has(id)), {
-                type: 'deadline', message: `"${a.title}" in${course.title} is due ${new Date(a.dueDate).toLocaleString()}`, link: `/student/course/${course.id}/assignments`
+            await notifyUsers(students.map((s) => s.id).filter((id) => !done.has(id)), {
+                type: 'deadline', message: `"${a.title}" in ${course.title} is due ${new Date(a.dueDate).toLocaleString()}`, link: `/student/course/${course.id}/assignments`
             });
             await a.update({reminderSent: true});
         }
@@ -112,8 +112,8 @@ setInterval(async () => {
             });
             const finished = await QuizAttempt.findAll({where: {quizId: q.id, status: 'submitted'}, attributes: ['studentId'] });
             const done = new Set(finished.map((s) => s.studentId));
-            await notifyUser(students.map((s) => s.id).filter((id) => !done.has(id)), {
-                type: 'quiz', message: `"Quiz ${q.title}" in${course.title} closes ${new Date(q.closesAt).toLocaleString()}`, link: `/student/course/${course.id}/quizzes`
+            await notifyUsers(students.map((s) => s.id).filter((id) => !done.has(id)), {
+                type: 'quiz', message: `"Quiz ${q.title}" in ${course.title} closes ${new Date(q.closesAt).toLocaleString()}`, link: `/student/course/${course.id}/quizzes`
             });
             await q.update({reminderSent: true});
         }
