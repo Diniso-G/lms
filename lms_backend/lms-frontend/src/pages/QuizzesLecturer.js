@@ -64,29 +64,44 @@ return (
             <Link className="back-link" to={`/lecturer/course/${id}`}>&larr; Back to Course</Link>
             <h1> Quizzes </h1>
             {message && <p>{message}</p>}
+            <br />
+            <br />
 
             <Link className="btn btn-primary" to={`/lecturer/course/${id}/quizzes/new`}>Create quiz</Link>
-
+            <br />
+            <br />
+  
             {quizzes.length === 0 ? <p>No quizzes available yet</p> : (
                 <ul className="announcement-list">
                     {quizzes.map((q) => (
                         <li key={q.id} className="announcement-item">
                             <div className="assignment-details">
-                                <strong>{q.title}</strong>{q.isPublished ? '(Published)' : '(Draft)'}<br />
-                                <small>
-                                    {q.questionCount} question(s) - {q.attemptCount} attempt(s)
-                                    {q.timeLimitMinutes ? ` - ${q.timeLimitMinutes} min` : ' - no time limit'}
-                                    - up to {q.maxAttempts} attempt(s) each
-                                </small> <br />
-                                <small>Opens: {fmt(q.opensAt)} - Closes: {fmt(q.closesAt)}</small>
-                            </div>
-                            <div className="assignment-details">
-                                <Link className="btn btn-desc" to={`/lecturer/quizzes/${q.id}/edit`}>Edit</Link>
-                                <Link className="btn btn-desc" to={`/lecturer/quizzes/${q.id}/results`}>Results</Link>
-                                <button className="btn btn-promote" onClick={() => togglePublish(q)}>
-                                    {q.isPublished ? 'Unpublish' : 'Publish'}
-                                </button>
-                                <button className="btn btn-delete" onClick={() => remove(q)}>Delete</button>
+                                <div className="assignment-column">
+                                    <strong>Title</strong>
+                                    <span style={{fontSize: '11px'}}>{q.title}</span>{q.isPublished ? '(Published)' : '(Draft)'}<br />
+                                </div>
+                                <div className="assignment-column">
+                                    <strong>Time limit</strong>
+                                    <small style={{fontSize: '11px'}}>
+                                        {q.questionCount} question(s) - {q.attemptCount} attempt(s)
+                                        {q.timeLimitMinutes ? ` - ${q.timeLimitMinutes} min` : ' - no time limit'}
+                                        - up to {q.maxAttempts} attempt(s) each
+                                    </small> 
+                                </div>
+                                <div className="assignment-column">
+                                    <strong>Quiz duration</strong>
+                                    <small style={{fontSize: '11px'}}>Opens: {fmt(q.opensAt)} - Closes: {fmt(q.closesAt)}</small>
+                                </div>
+
+                                <div className="assignment-column">
+                                    <strong>Actions</strong>
+                                    <Link className="btn btn-desc" to={`/lecturer/quizzes/${q.id}/edit`}>Edit</Link>
+                                    <Link className="btn btn-desc" to={`/lecturer/quizzes/${q.id}/results`}>Results</Link>
+                                    <button className="btn btn-promote" onClick={() => togglePublish(q)}>
+                                        {q.isPublished ? 'Unpublish' : 'Publish'}
+                                    </button>
+                                    <button className="btn btn-delete" onClick={() => remove(q)}>Delete</button>
+                                </div>
                             </div>
                         </li>
                     ))}

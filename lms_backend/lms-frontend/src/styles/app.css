@@ -686,7 +686,7 @@ form p {
 }
 
 .link-btn:hover {
-    background: #3d8a5e;
+    background: var(--brand-mid);
 }
 
 .link-btn-outline {
@@ -757,11 +757,11 @@ form p {
 }
 
 .btn-enroll, .btn-desc, .btn-upload, .btn-delete, .btn-promote, .btn-demote {
-    background-color: var(--brand-mid);
+    background-color: var(--brand);
     color: white;
 }
 .btn-enroll:hover, .btn-desc:hover, .btn-upload:hover, .btn-delete:hover, .btn-promote:hover, .btn-demote:hover {
-    background-color: #3d8a5e;
+    background-color: var(--brand-mid);
 }
 
 .input-group {

@@ -127,7 +127,7 @@ function QuizEditor(){
                 <h1> {isEdit ? 'Edit quiz' : 'Create quiz'}</h1>
                 {error && <p className="form-message error">{error}</p>}
     
-                <form onSubmit={save} style={{maxWidth: 720}}>
+                <form onSubmit={save} style={{maxWidth: 720, fontSize: '11px', paddingInline: '11px'}}>
                     <label>Quiz Title
                         <input name="title" value={settings.title} onChange={setField} maxLength={255} required />
                     </label>
